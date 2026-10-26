@@ -1,0 +1,1191 @@
+// ==============================================================================
+// PROJECT MASTER // ScaleX.io - Real-Time Single Page Application Engine
+// ==============================================================================
+
+// App Global State
+const state = {
+  users: [],
+  currentUserId: 'user_alfred', // Default to Alfred (Owner) for immediate governance testing
+  roles: [],
+  tickets: [],
+  workloads: null,
+  notifications: [],
+  emails: [],
+  messages: [],
+  currentView: 'kanban',
+  activeChatTarget: { type: 'channel', id: 'engineering' },
+  activeTicket: null,
+  socket: null,
+  filterAssignee: 'all',
+  filterPriority: 'all',
+  searchQuery: ''
+};
+
+// ==============================================================================
+// 1. INITIALIZATION & WEBSOCKET REAL-TIME SYNC
+// ==============================================================================
+async function initApp() {
+  console.log('🚀 [ScaleX Project Master] Initializing real-time client...');
+
+  // Setup UI Event Listeners
+  setupNavigation();
+  setupPersonaSwitcher();
+  setupModals();
+  setupDrawers();
+  setupFilters();
+
+  // Fetch Initial Data
+  await fetchUsers();
+  await fetchRoles();
+  await fetchTickets();
+  await fetchWorkloads();
+  await fetchNotifications();
+  await fetchEmails();
+  await fetchMessages();
+
+  // Connect WebSocket
+  initWebSocket();
+
+  // Render initial view
+  renderCurrentView();
+  updatePersonaDisplay();
+  renderNotifications();
+  renderEmailSandbox();
+}
+
+function initWebSocket() {
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const wsUrl = `${protocol}//${window.location.host}`;
+
+  state.socket = new WebSocket(wsUrl);
+
+  state.socket.onopen = () => {
+    console.log('⚡ [WebSocket] Connected to real-time sync multiplexer.');
+    document.getElementById('telemetry-text').innerText = 'PostgreSQL 16 · Live Sync';
+    document.getElementById('telemetry-pill').style.color = '#34d399';
+
+    // Identify user
+    const curUser = getCurrentUser();
+    state.socket.send(JSON.stringify({
+      type: 'IDENTIFY',
+      userId: curUser.id,
+      userName: curUser.name
+    }));
+  };
+
+  state.socket.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      handleWebSocketEvent(data);
+    } catch (e) {
+      console.error('[WebSocket Error]', e);
+    }
+  };
+
+  state.socket.onclose = () => {
+    console.warn('⚠️ [WebSocket] Disconnected. Reconnecting in 3s...');
+    document.getElementById('telemetry-text').innerText = 'Reconnecting...';
+    document.getElementById('telemetry-pill').style.color = '#f59e0b';
+    setTimeout(initWebSocket, 3000);
+  };
+}
+
+function handleWebSocketEvent(data) {
+  switch (data.type) {
+    case 'TICKET_CREATED':
+      state.tickets.unshift(data.ticket);
+      showToast(`🎫 New Ticket: ${data.ticket.id} (${data.ticket.title})`);
+      renderCurrentView();
+      break;
+
+    case 'TICKET_UPDATED':
+      const idx = state.tickets.findIndex(t => t.id === data.ticket.id);
+      if (idx !== -1) {
+        state.tickets[idx] = data.ticket;
+      }
+      if (state.activeTicket && state.activeTicket.id === data.ticket.id) {
+        state.activeTicket = data.ticket;
+        renderTicketDetailModal();
+      }
+      if (data.statusChanged) {
+        showToast(`⚡ ${data.ticket.id} moved to ${data.newStatus.toUpperCase()} by ${data.updatedBy}`);
+      }
+      renderCurrentView();
+      fetchWorkloads();
+      break;
+
+    case 'TICKET_DELETED':
+      state.tickets = state.tickets.filter(t => t.id !== data.ticketId);
+      showToast(`🗑️ Ticket ${data.ticketId} deleted.`);
+      renderCurrentView();
+      break;
+
+    case 'NEW_MESSAGE':
+      state.messages.push(data.message);
+      renderChatMessages();
+      if (!isChatDrawerOpen()) {
+        const counter = document.getElementById('unread-chat-counter');
+        const count = (parseInt(counter.innerText) || 0) + 1;
+        counter.innerText = count;
+        counter.style.display = 'flex';
+      }
+      break;
+
+    case 'NOTIFICATION_CREATED':
+      const curUser = getCurrentUser();
+      if (data.notification.user_id === curUser.id) {
+        state.notifications.unshift(data.notification);
+        renderNotifications();
+        showToast(`🔔 ${data.notification.title}`);
+      }
+      break;
+
+    case 'EMAIL_DISPATCHED':
+      state.emails.unshift(data.email);
+      renderEmailSandbox();
+      showToast(`📨 Email Dispatched to ${data.email.recipient_name}: "${data.email.subject}"`);
+      break;
+
+    case 'ROLE_CREATED':
+    case 'ROLE_UPDATED':
+      fetchRoles();
+      showToast(`🛡️ Role Governance updated: ${data.role ? data.role.name : ''}`);
+      break;
+  }
+}
+
+// ==============================================================================
+// 2. DATA FETCHING API HELPERS
+// ==============================================================================
+async function fetchUsers() {
+  const res = await fetch('/api/users');
+  const data = await res.json();
+  if (data.success) state.users = data.users;
+}
+
+async function fetchRoles() {
+  const res = await fetch('/api/roles');
+  const data = await res.json();
+  if (data.success) {
+    state.roles = data.roles;
+    if (state.currentView === 'roles') renderRolesView();
+  }
+}
+
+async function fetchTickets() {
+  const res = await fetch('/api/tickets');
+  const data = await res.json();
+  if (data.success) {
+    state.tickets = data.tickets;
+    renderBoardMetrics();
+  }
+}
+
+async function fetchWorkloads() {
+  const res = await fetch('/api/workloads');
+  const data = await res.json();
+  if (data.success) {
+    state.workloads = data;
+    if (state.currentView === 'workloads') renderWorkloadsView();
+  }
+}
+
+async function fetchNotifications() {
+  const curUser = getCurrentUser();
+  const res = await fetch(`/api/notifications?user_id=${curUser.id}`, {
+    headers: { 'x-user-id': curUser.id }
+  });
+  const data = await res.json();
+  if (data.success) state.notifications = data.notifications;
+}
+
+async function fetchEmails() {
+  const res = await fetch('/api/notifications/emails');
+  const data = await res.json();
+  if (data.success) state.emails = data.emails;
+}
+
+async function fetchMessages() {
+  let url = '/api/messages';
+  if (state.activeChatTarget.type === 'channel') {
+    url += `?channel=${state.activeChatTarget.id}`;
+  } else {
+    const curUser = getCurrentUser();
+    url += `?user1=${curUser.id}&user2=${state.activeChatTarget.id}`;
+  }
+  const res = await fetch(url);
+  const data = await res.json();
+  if (data.success) {
+    state.messages = data.messages;
+    renderChatMessages();
+  }
+}
+
+function getCurrentUser() {
+  return state.users.find(u => u.id === state.currentUserId) || {
+    id: 'user_alfred',
+    name: 'Alfred',
+    role_id: 'role_owner',
+    title: 'System Owner',
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80'
+  };
+}
+
+function isOwner() {
+  const user = getCurrentUser();
+  return user.role_id === 'role_owner';
+}
+
+// ==============================================================================
+// 3. UI RENDERING: KANBAN BOARD (BETTER THAN JIRA)
+// ==============================================================================
+const COLUMNS = [
+  { id: 'backlog', title: 'Backlog', indicator: 'indicator-backlog' },
+  { id: 'todo', title: 'To Do', indicator: 'indicator-todo' },
+  { id: 'in_progress', title: 'In Progress', indicator: 'indicator-in_progress' },
+  { id: 'in_review', title: 'In Review', indicator: 'indicator-in_review' },
+  { id: 'blocked', title: 'Blocked', indicator: 'indicator-blocked' },
+  { id: 'done', title: 'Done', indicator: 'indicator-done' }
+];
+
+function renderKanbanBoard() {
+  const container = document.getElementById('kanban-columns');
+  container.innerHTML = '';
+
+  const filteredTickets = getFilteredTickets();
+
+  COLUMNS.forEach(col => {
+    const colTickets = filteredTickets.filter(t => t.status === col.id);
+    const colEstimated = colTickets.reduce((acc, t) => acc + (Number(t.estimated_hours) || 0), 0);
+
+    const colEl = document.createElement('div');
+    colEl.className = 'kanban-col';
+    colEl.dataset.colId = col.id;
+
+    colEl.innerHTML = `
+      <div class="kanban-col-header">
+        <div class="kanban-col-title">
+          <span class="col-indicator ${col.indicator}"></span>
+          <span>${col.title}</span>
+        </div>
+        <span class="kanban-col-count">${colTickets.length} · ${colEstimated}h</span>
+      </div>
+      <div class="kanban-cards-wrapper" id="col-cards-${col.id}">
+      </div>
+    `;
+
+    const cardsWrapper = colEl.querySelector(`#col-cards-${col.id}`);
+
+    colTickets.forEach(ticket => {
+      const card = createTicketCardElement(ticket);
+      cardsWrapper.appendChild(card);
+    });
+
+    // Drag-over event listeners for instant card dropping
+    cardsWrapper.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      colEl.style.borderColor = '#0284c7';
+    });
+
+    cardsWrapper.addEventListener('dragleave', () => {
+      colEl.style.borderColor = 'var(--border-subtle)';
+    });
+
+    cardsWrapper.addEventListener('drop', (e) => {
+      e.preventDefault();
+      colEl.style.borderColor = 'var(--border-subtle)';
+      const ticketId = e.dataTransfer.getData('text/plain');
+      if (ticketId) {
+        updateTicketStatus(ticketId, col.id);
+      }
+    });
+
+    container.appendChild(colEl);
+  });
+
+  renderBoardMetrics();
+}
+
+function createTicketCardElement(ticket) {
+  const card = document.createElement('div');
+  card.className = `ticket-card priority-${ticket.priority}`;
+  card.draggable = true;
+
+  card.addEventListener('dragstart', (e) => {
+    e.dataTransfer.setData('text/plain', ticket.id);
+  });
+
+  card.addEventListener('click', () => {
+    openTicketDetailModal(ticket);
+  });
+
+  const subtasks = Array.isArray(ticket.subtasks) ? ticket.subtasks : JSON.parse(ticket.subtasks_json || '[]');
+  const doneSubtasks = subtasks.filter(s => s.completed).length;
+  const progressPercent = subtasks.length > 0 ? Math.round((doneSubtasks / subtasks.length) * 100) : 0;
+
+  card.innerHTML = `
+    <div class="ticket-top">
+      <span class="ticket-key">${ticket.id}</span>
+      <span class="ticket-priority-tag badge-${ticket.priority}">${ticket.priority}</span>
+    </div>
+    <div class="ticket-title">${escapeHtml(ticket.title)}</div>
+    
+    ${subtasks.length > 0 ? `
+      <div class="ticket-subtasks-progress">
+        <div class="progress-label">
+          <span>Subtasks</span>
+          <span>${doneSubtasks}/${subtasks.length}</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" style="width: ${progressPercent}%;"></div>
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="ticket-footer">
+      <div class="ticket-estimate-pill">
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>${ticket.logged_hours}h / ${ticket.estimated_hours}h</span>
+      </div>
+      <img class="ticket-assignee-avatar" src="${ticket.assignee_avatar || 'https://api.dicebear.com/7.x/initials/svg?seed=U'}" title="${ticket.assignee_name || 'Unassigned'}">
+    </div>
+  `;
+
+  return card;
+}
+
+function getFilteredTickets() {
+  return state.tickets.filter(t => {
+    if (state.filterAssignee !== 'all' && t.assignee_id !== state.filterAssignee) return false;
+    if (state.filterPriority !== 'all' && t.priority !== state.filterPriority) return false;
+    if (state.searchQuery) {
+      const q = state.searchQuery.toLowerCase();
+      const matchTitle = t.title.toLowerCase().includes(q);
+      const matchKey = t.id.toLowerCase().includes(q);
+      const matchComponent = (t.component || '').toLowerCase().includes(q);
+      if (!matchTitle && !matchKey && !matchComponent) return false;
+    }
+    return true;
+  });
+}
+
+function renderBoardMetrics() {
+  const summaryEl = document.getElementById('board-metrics-summary');
+  if (summaryEl) {
+    const total = state.tickets.length;
+    const inProgress = state.tickets.filter(t => t.status === 'in_progress').length;
+    const done = state.tickets.filter(t => t.status === 'done').length;
+    summaryEl.innerText = `${total} Total Tickets · ${inProgress} In Progress · ${done} Done · Real-Time Sync`;
+  }
+}
+
+// ==============================================================================
+// 4. UI RENDERING: WORKLOAD & PENDING ITEMS MATRIX
+// ==============================================================================
+function renderWorkloadsView() {
+  if (!state.workloads) return;
+
+  const summaryBar = document.getElementById('workload-summary-bar');
+  const cardsContainer = document.getElementById('workload-cards-container');
+
+  const { summary, workloads } = state.workloads;
+
+  // Render top summary metrics
+  summaryBar.innerHTML = `
+    <div style="background:var(--bg-card);border:1px solid var(--border-subtle);padding:18px;border-radius:10px;">
+      <div style="font-size:12px;color:#94a3b8;text-transform:uppercase;font-weight:600;">Active In-Flight Tasks</div>
+      <div style="font-size:26px;font-weight:800;color:#f59e0b;margin-top:4px;">${summary.totalActiveTasks} Tasks</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border-subtle);padding:18px;border-radius:10px;">
+      <div style="font-size:12px;color:#94a3b8;text-transform:uppercase;font-weight:600;">Pending Backlog Items</div>
+      <div style="font-size:26px;font-weight:800;color:#38bdf8;margin-top:4px;">${summary.totalPendingTasks} Tasks</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border-subtle);padding:18px;border-radius:10px;">
+      <div style="font-size:12px;color:#94a3b8;text-transform:uppercase;font-weight:600;">Completed This Sprint</div>
+      <div style="font-size:26px;font-weight:800;color:#10b981;margin-top:4px;">${summary.totalCompletedTasks} Tasks</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border-subtle);padding:18px;border-radius:10px;">
+      <div style="font-size:12px;color:#94a3b8;text-transform:uppercase;font-weight:600;">Hours Remaining</div>
+      <div style="font-size:26px;font-weight:800;color:#a855f7;margin-top:4px;">${summary.totalSprintHoursRemaining.toFixed(1)}h</div>
+    </div>
+  `;
+
+  // Render Member Workload Cards (Alfred, Omi, Me)
+  cardsContainer.innerHTML = '';
+  workloads.forEach(item => {
+    const { user, metrics, warnings, activeTickets, pendingTickets } = item;
+
+    const card = document.createElement('div');
+    card.className = 'workload-card';
+
+    const capColor = metrics.capacityPercentage > 100 ? '#ef4444' : metrics.capacityPercentage > 80 ? '#f59e0b' : '#10b981';
+
+    card.innerHTML = `
+      <div class="workload-user-header">
+        <img class="workload-avatar" src="${user.avatar}" alt="${user.name}">
+        <div>
+          <div style="font-weight:700;font-size:16px;">${user.name}</div>
+          <div style="font-size:12px;color:#94a3b8;">${user.title}</div>
+        </div>
+      </div>
+
+      <!-- Capacity Meter -->
+      <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border-subtle);padding:12px 14px;border-radius:8px;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+          <span>Sprint Capacity (${metrics.totalEstimatedHours}h / ${metrics.sprintCapacityHours}h)</span>
+          <span style="font-weight:700;color:${capColor};font-family:'JetBrains Mono',monospace;">${metrics.capacityPercentage}%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" style="width:${Math.min(100, metrics.capacityPercentage)}%;background:${capColor};"></div>
+        </div>
+      </div>
+
+      <!-- Bottleneck Warnings -->
+      ${warnings.length > 0 ? `
+        <div style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);padding:10px 12px;border-radius:6px;margin-bottom:16px;font-size:12px;color:#fca5a5;">
+          ${warnings.map(w => `<div>⚠️ ${w}</div>`).join('')}
+        </div>
+      ` : ''}
+
+      <!-- Active In-Progress Tasks -->
+      <div style="margin-bottom:16px;">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#f59e0b;margin-bottom:8px;display:flex;justify-content:space-between;">
+          <span>In Progress (${activeTickets.length})</span>
+          <span>Hours: ${activeTickets.reduce((a, t) => a + Number(t.remaining_hours), 0)}h</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          ${activeTickets.length === 0 ? '<div style="font-size:12px;color:#64748b;">No active tasks right now.</div>' : ''}
+          ${activeTickets.map(t => `
+            <div style="background:var(--bg-main);border:1px solid var(--border-subtle);padding:8px 10px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="window.viewTicket('${t.id}')">
+              <span style="font-size:13px;font-weight:600;"><span style="color:#0284c7;font-family:'JetBrains Mono',monospace;">${t.id}</span> ${escapeHtml(t.title)}</span>
+              <span style="font-size:11px;color:#94a3b8;font-family:'JetBrains Mono',monospace;">${t.remaining_hours}h rem</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Pending Queue (To Do, In Review, Blocked) -->
+      <div>
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#38bdf8;margin-bottom:8px;display:flex;justify-content:space-between;">
+          <span>Pending Items (${pendingTickets.length})</span>
+          <span>Hours: ${pendingTickets.reduce((a, t) => a + Number(t.estimated_hours), 0)}h</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;">
+          ${pendingTickets.length === 0 ? '<div style="font-size:12px;color:#64748b;">No pending tasks queued.</div>' : ''}
+          ${pendingTickets.map(t => `
+            <div style="background:var(--bg-main);border:1px solid var(--border-subtle);padding:8px 10px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="window.viewTicket('${t.id}')">
+              <span style="font-size:12px;"><span style="color:#0284c7;font-family:'JetBrains Mono',monospace;">${t.id}</span> ${escapeHtml(t.title)}</span>
+              <span style="font-size:10px;padding:2px 6px;border-radius:4px;text-transform:uppercase;font-weight:700;background:rgba(255,255,255,0.06);">${t.status}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    cardsContainer.appendChild(card);
+  });
+}
+
+// ==============================================================================
+// 5. UI RENDERING: ESTIMATES & VELOCITY
+// ==============================================================================
+function renderEstimatesView() {
+  const totalEst = state.tickets.reduce((a, t) => a + (Number(t.estimated_hours) || 0), 0);
+  const totalLogged = state.tickets.reduce((a, t) => a + (Number(t.logged_hours) || 0), 0);
+  const totalRem = state.tickets.reduce((a, t) => a + (Number(t.remaining_hours) || 0), 0);
+
+  document.getElementById('vel-total-est').innerText = `${totalEst.toFixed(1)}h`;
+  document.getElementById('vel-total-logged').innerText = `${totalLogged.toFixed(1)}h`;
+  document.getElementById('vel-total-rem').innerText = `${totalRem.toFixed(1)}h`;
+
+  const tbody = document.getElementById('estimates-table-body');
+  tbody.innerHTML = '';
+
+  state.tickets.forEach(ticket => {
+    const tr = document.createElement('tr');
+    tr.style.borderBottom = '1px solid var(--border-subtle)';
+    tr.style.cursor = 'pointer';
+    tr.addEventListener('click', () => openTicketDetailModal(ticket));
+
+    tr.innerHTML = `
+      <td style="padding:14px 18px;font-family:'JetBrains Mono',monospace;color:#38bdf8;font-weight:700;">${ticket.id}</td>
+      <td style="padding:14px 18px;font-weight:600;">${escapeHtml(ticket.title)}</td>
+      <td style="padding:14px 18px;">${ticket.assignee_name || 'Unassigned'}</td>
+      <td style="padding:14px 18px;"><span style="font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;text-transform:uppercase;background:rgba(255,255,255,0.06);">${ticket.status.replace('_', ' ')}</span></td>
+      <td style="padding:14px 18px;font-family:'JetBrains Mono',monospace;">${ticket.estimated_hours}h</td>
+      <td style="padding:14px 18px;font-family:'JetBrains Mono',monospace;color:#10b981;font-weight:700;">${ticket.logged_hours}h</td>
+      <td style="padding:14px 18px;font-family:'JetBrains Mono',monospace;color:#f59e0b;font-weight:700;">${ticket.remaining_hours}h</td>
+      <td style="padding:14px 18px;color:#94a3b8;">${ticket.due_date || 'Flexible'}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ==============================================================================
+// 6. UI RENDERING: ALFRED'S DYNAMIC ROLE GOVERNANCE PORTAL
+// ==============================================================================
+function renderRolesView() {
+  const displayArea = document.getElementById('roles-display-area');
+  const btnCreateRole = document.getElementById('btn-create-role');
+
+  const curUser = getCurrentUser();
+  const owner = isOwner();
+
+  // Show "Add Role" button only if user is Owner (Alfred)
+  btnCreateRole.style.display = owner ? 'flex' : 'none';
+
+  displayArea.innerHTML = `
+    ${!owner ? `
+      <div style="background:rgba(2,132,199,0.1);border:1px solid rgba(2,132,199,0.3);padding:14px 18px;border-radius:8px;margin-bottom:20px;font-size:13px;color:#38bdf8;">
+        ℹ️ You are signed in as <b>${curUser.name}</b> (${curUser.title}). Role definition and permission configuration is managed by <b>Alfred (Owner)</b>. You have full Developer engineering execution privileges.
+      </div>
+    ` : `
+      <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);padding:14px 18px;border-radius:8px;margin-bottom:20px;font-size:13px;color:#34d399;">
+        👑 <b>Owner Governance Console:</b> Alfred has full authority to define custom organizational roles, toggle granular bitmask permissions, and assign security profiles to team members.
+      </div>
+    `}
+
+    <div style="display:flex;flex-direction:column;gap:18px;">
+      ${state.roles.map(role => `
+        <div style="background:var(--bg-sidebar);border:1px solid var(--border-subtle);border-radius:10px;padding:20px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-weight:800;font-size:16px;">${role.name}</span>
+              ${role.is_system ? '<span style="font-size:10px;background:rgba(255,255,255,0.08);color:#94a3b8;padding:2px 6px;border-radius:4px;font-weight:700;">SYSTEM</span>' : '<span style="font-size:10px;background:rgba(2,132,199,0.2);color:#38bdf8;padding:2px 6px;border-radius:4px;font-weight:700;">CUSTOM</span>'}
+            </div>
+            ${owner && !role.is_system ? `
+              <button onclick="window.deleteRole('${role.id}')" style="background:transparent;border:0;color:#ef4444;font-size:12px;cursor:pointer;">Delete Role</button>
+            ` : ''}
+          </div>
+          <p style="color:#94a3b8;font-size:13px;margin-bottom:16px;">${role.description || ''}</p>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:11px;font-family:'JetBrains Mono',monospace;">
+            ${renderPermissionBadge('Create Tickets', role.can_create_ticket)}
+            ${renderPermissionBadge('Edit Tickets', role.can_edit_ticket)}
+            ${renderPermissionBadge('Delete Tickets', role.can_delete_ticket)}
+            ${renderPermissionBadge('Assign Members', role.can_assign_ticket)}
+            ${renderPermissionBadge('Manage Roles', role.can_manage_roles)}
+            ${renderPermissionBadge('Manage Sprints', role.can_manage_sprints)}
+            ${renderPermissionBadge('Send IM Messages', role.can_send_messages)}
+            ${renderPermissionBadge('System Config', role.can_configure_settings)}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderPermissionBadge(label, enabled) {
+  if (enabled) {
+    return `<span style="background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.3);padding:3px 8px;border-radius:4px;">✓ ${label}</span>`;
+  }
+  return `<span style="background:rgba(255,255,255,0.03);color:#64748b;border:1px solid rgba(255,255,255,0.06);padding:3px 8px;border-radius:4px;">✕ ${label}</span>`;
+}
+
+// ==============================================================================
+// 7. UI RENDERING: REAL-TIME INSTANT MESSAGING (CHANNELS & DMS)
+// ==============================================================================
+function renderChatMessages() {
+  const container = document.getElementById('chat-messages-feed');
+  container.innerHTML = '';
+
+  const curUser = getCurrentUser();
+
+  state.messages.forEach(msg => {
+    const isMe = msg.sender_id === curUser.id;
+    const msgEl = document.createElement('div');
+    msgEl.style.display = 'flex';
+    msgEl.style.flexDirection = 'column';
+    msgEl.style.alignItems = isMe ? 'flex-end' : 'flex-start';
+
+    msgEl.innerHTML = `
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:11px;color:#94a3b8;">
+        <span>${isMe ? 'You' : msg.sender_name}</span>
+        <span style="font-size:10px;color:#64748b;">${new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+      </div>
+      <div style="background:${isMe ? '#0284c7' : 'var(--bg-card)'};color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;max-width:85%;line-height:1.4;border:${isMe ? '0' : '1px solid var(--border-subtle)'};">
+        ${formatChatMessageContent(msg.content)}
+      </div>
+    `;
+
+    container.appendChild(msgEl);
+  });
+
+  container.scrollTop = container.scrollHeight;
+}
+
+function formatChatMessageContent(text) {
+  // Highlight @mentions in chat
+  return escapeHtml(text).replace(/@(\w+)/g, '<span style="background:rgba(56,189,248,0.25);color:#38bdf8;padding:1px 4px;border-radius:3px;font-weight:700;">@$1</span>');
+}
+
+// ==============================================================================
+// 8. UI RENDERING: LIVE EMAIL SANDBOX STUDIO
+// ==============================================================================
+function renderEmailSandbox() {
+  const emailCounter = document.getElementById('email-counter');
+  emailCounter.innerText = state.emails.length;
+
+  const listContainer = document.getElementById('email-items-list');
+  listContainer.innerHTML = '';
+
+  state.emails.forEach((email, idx) => {
+    const item = document.createElement('div');
+    item.style.padding = '12px 14px';
+    item.style.borderBottom = '1px solid var(--border-subtle)';
+    item.style.cursor = 'pointer';
+    item.style.background = idx === 0 ? 'rgba(2,132,199,0.1)' : 'transparent';
+
+    item.innerHTML = `
+      <div style="font-size:11px;color:#38bdf8;font-weight:700;text-transform:uppercase;">${email.trigger_event}</div>
+      <div style="font-size:12px;font-weight:600;color:var(--text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(email.subject)}</div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:2px;">To: ${email.recipient_name}</div>
+    `;
+
+    item.addEventListener('click', () => {
+      document.querySelectorAll('#email-items-list > div').forEach(el => el.style.background = 'transparent');
+      item.style.background = 'rgba(2,132,199,0.1)';
+      renderEmailPreview(email);
+    });
+
+    listContainer.appendChild(item);
+  });
+
+  if (state.emails.length > 0) {
+    renderEmailPreview(state.emails[0]);
+  }
+}
+
+function renderEmailPreview(email) {
+  const pane = document.getElementById('email-preview-pane');
+  pane.innerHTML = `
+    <div style="background:#ffffff;border:1px solid #e2e8f0;padding:14px;border-radius:8px;margin-bottom:14px;font-size:12px;color:#334155;line-height:1.5;">
+      <div><b>To:</b> ${email.recipient_name} &lt;${email.recipient_email}&gt;</div>
+      <div><b>Subject:</b> ${escapeHtml(email.subject)}</div>
+      <div><b>Trigger Event:</b> ${email.trigger_event.toUpperCase()}</div>
+      <div><b>Sent At:</b> ${new Date(email.sent_at).toLocaleString()}</div>
+    </div>
+    <div style="background:#ffffff;border-radius:10px;padding:10px;">
+      ${email.html_content}
+    </div>
+  `;
+}
+
+// ==============================================================================
+// 9. UI RENDERING: IN-APP NOTIFICATIONS
+// ==============================================================================
+function renderNotifications() {
+  const unreadCount = state.notifications.filter(n => !n.is_read).length;
+  const notifCounter = document.getElementById('notif-counter');
+  notifCounter.innerText = unreadCount;
+  notifCounter.style.display = unreadCount > 0 ? 'flex' : 'none';
+
+  const feed = document.getElementById('notif-feed');
+  feed.innerHTML = '';
+
+  if (state.notifications.length === 0) {
+    feed.innerHTML = '<div style="color:#64748b;font-size:13px;text-align:center;padding:20px;">No notifications.</div>';
+    return;
+  }
+
+  state.notifications.forEach(n => {
+    const item = document.createElement('div');
+    item.style.background = n.is_read ? 'rgba(255,255,255,0.02)' : 'rgba(2,132,199,0.1)';
+    item.style.border = '1px solid ' + (n.is_read ? 'var(--border-subtle)' : 'rgba(56,189,248,0.3)');
+    item.style.padding = '12px';
+    item.style.borderRadius = '8px';
+    item.style.cursor = 'pointer';
+
+    item.innerHTML = `
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-bottom:4px;">
+        <span style="font-weight:700;color:#38bdf8;">${n.title}</span>
+        <span>${new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+      </div>
+      <div style="font-size:12px;line-height:1.4;">${escapeHtml(n.message)}</div>
+    `;
+
+    item.addEventListener('click', () => {
+      if (n.ticket_id) {
+        window.viewTicket(n.ticket_id);
+      }
+    });
+
+    feed.appendChild(item);
+  });
+}
+
+// ==============================================================================
+// 10. TICKET DETAIL MODAL INTERACTION
+// ==============================================================================
+function openTicketDetailModal(ticket) {
+  state.activeTicket = ticket;
+  renderTicketDetailModal();
+  document.getElementById('ticket-detail-modal').classList.add('active');
+}
+
+function renderTicketDetailModal() {
+  const ticket = state.activeTicket;
+  if (!ticket) return;
+
+  document.getElementById('detail-ticket-id').innerText = ticket.id;
+  document.getElementById('detail-priority-tag').className = `ticket-priority-tag badge-${ticket.priority}`;
+  document.getElementById('detail-priority-tag').innerText = ticket.priority.toUpperCase();
+  document.getElementById('detail-component-tag').innerText = (ticket.component || 'GENERAL').toUpperCase();
+  document.getElementById('detail-ticket-title').innerText = ticket.title;
+  document.getElementById('detail-ticket-desc').innerText = ticket.description || 'No description provided.';
+
+  document.getElementById('detail-status-select').value = ticket.status;
+  document.getElementById('detail-assignee-select').value = ticket.assignee_id || 'user_me';
+
+  // Estimation & Progress
+  const est = Number(ticket.estimated_hours) || 0;
+  const logged = Number(ticket.logged_hours) || 0;
+  const rem = Number(ticket.remaining_hours) || 0;
+  const pct = est > 0 ? Math.min(100, Math.round((logged / est) * 100)) : 0;
+
+  document.getElementById('detail-est-hrs').innerText = est.toFixed(1);
+  document.getElementById('detail-logged-hrs').innerText = logged.toFixed(1);
+  document.getElementById('detail-rem-hrs').innerText = rem.toFixed(1);
+  document.getElementById('detail-progress-percent').innerText = `${pct}% Complete`;
+  document.getElementById('detail-progress-fill').style.width = `${pct}%`;
+
+  // Subtasks Checklist
+  const subtasks = Array.isArray(ticket.subtasks) ? ticket.subtasks : JSON.parse(ticket.subtasks_json || '[]');
+  const doneSubtasks = subtasks.filter(s => s.completed).length;
+  document.getElementById('detail-subtask-fraction').innerText = `${doneSubtasks}/${subtasks.length} Done`;
+
+  const subtaskList = document.getElementById('detail-subtasks-list');
+  subtaskList.innerHTML = '';
+
+  subtasks.forEach((sub, idx) => {
+    const item = document.createElement('div');
+    item.style.display = 'flex';
+    item.style.alignItems = 'center';
+    item.style.gap = '10px';
+    item.style.background = 'var(--bg-main)';
+    item.style.padding = '8px 12px';
+    item.style.borderRadius = '6px';
+    item.style.border = '1px solid var(--border-subtle)';
+
+    item.innerHTML = `
+      <input type="checkbox" ${sub.completed ? 'checked' : ''} style="cursor:pointer;">
+      <span style="font-size:13px;flex:1;${sub.completed ? 'text-decoration:line-through;color:#64748b;' : ''}">${escapeHtml(sub.title)}</span>
+    `;
+
+    item.querySelector('input').addEventListener('change', (e) => {
+      subtasks[idx].completed = e.target.checked;
+      updateTicket(ticket.id, { subtasks });
+    });
+
+    subtaskList.appendChild(item);
+  });
+
+  // Ticket Thread Comments
+  fetchTicketComments(ticket.id);
+}
+
+async function fetchTicketComments(ticketId) {
+  const container = document.getElementById('detail-ticket-comments');
+  const res = await fetch(`/api/messages?ticket_id=${ticketId}`);
+  const data = await res.json();
+  if (data.success) {
+    if (data.messages.length === 0) {
+      container.innerHTML = '<div style="color:#64748b;font-size:12px;">No comments yet. Start the discussion!</div>';
+      return;
+    }
+    container.innerHTML = data.messages.map(m => `
+      <div style="font-size:12px;line-height:1.4;">
+        <span style="font-weight:700;color:#38bdf8;">${m.sender_name}:</span>
+        <span>${formatChatMessageContent(m.content)}</span>
+        <span style="color:#64748b;font-size:10px;margin-left:6px;">${new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+      </div>
+    `).join('');
+    container.scrollTop = container.scrollHeight;
+  }
+}
+
+// ==============================================================================
+// 11. MUTATIONS & EVENT HANDLERS
+// ==============================================================================
+async function updateTicketStatus(ticketId, newStatus) {
+  const curUser = getCurrentUser();
+  await fetch(`/api/tickets/${ticketId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-user-id': curUser.id
+    },
+    body: JSON.stringify({ status: newStatus })
+  });
+}
+
+async function updateTicket(ticketId, updates) {
+  const curUser = getCurrentUser();
+  await fetch(`/api/tickets/${ticketId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-user-id': curUser.id
+    },
+    body: JSON.stringify(updates)
+  });
+}
+
+function setupModals() {
+  // Close buttons
+  document.querySelectorAll('.close-modal').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+    });
+  });
+
+  // Create Ticket Button
+  document.getElementById('create-ticket-btn').addEventListener('click', () => {
+    document.getElementById('create-ticket-modal').classList.add('active');
+  });
+
+  // Create Ticket Form Submit
+  document.getElementById('create-ticket-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const payload = Object.fromEntries(formData.entries());
+    const curUser = getCurrentUser();
+    payload.reporter_id = curUser.id;
+
+    const res = await fetch('/api/tickets', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-id': curUser.id
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById('create-ticket-modal').classList.remove('active');
+      e.target.reset();
+      showToast(`🎫 Created ticket: ${data.ticket.id}`);
+    }
+  });
+
+  // Status Change in Detail Modal
+  document.getElementById('detail-status-select').addEventListener('change', (e) => {
+    if (state.activeTicket) {
+      updateTicketStatus(state.activeTicket.id, e.target.value);
+    }
+  });
+
+  // Assignee Change in Detail Modal
+  document.getElementById('detail-assignee-select').addEventListener('change', (e) => {
+    if (state.activeTicket) {
+      updateTicket(state.activeTicket.id, { assignee_id: e.target.value });
+    }
+  });
+
+  // Quick Time Logging Buttons (+30m, +1h, +2h)
+  document.querySelectorAll('.log-time-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const hours = parseFloat(btn.dataset.hours);
+      if (state.activeTicket) {
+        updateTicket(state.activeTicket.id, { log_hours: hours });
+        showToast(`⏱️ Logged ${hours} hour(s) to ${state.activeTicket.id}`);
+      }
+    });
+  });
+
+  // Add Subtask
+  document.getElementById('add-subtask-btn').addEventListener('click', () => {
+    const input = document.getElementById('new-subtask-input');
+    const title = input.value.trim();
+    if (title && state.activeTicket) {
+      const subtasks = Array.isArray(state.activeTicket.subtasks) ? state.activeTicket.subtasks : JSON.parse(state.activeTicket.subtasks_json || '[]');
+      subtasks.push({
+        id: `sub-${Date.now()}`,
+        title,
+        completed: false
+      });
+      updateTicket(state.activeTicket.id, { subtasks });
+      input.value = '';
+    }
+  });
+
+  // Send Ticket Thread Comment
+  document.getElementById('detail-comment-send-btn').addEventListener('click', async () => {
+    const input = document.getElementById('detail-comment-input');
+    const content = input.value.trim();
+    if (content && state.activeTicket) {
+      const curUser = getCurrentUser();
+      await fetch('/api/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': curUser.id
+        },
+        body: JSON.stringify({
+          ticket_id: state.activeTicket.id,
+          content
+        })
+      });
+      input.value = '';
+      fetchTicketComments(state.activeTicket.id);
+    }
+  });
+
+  // Delete Ticket
+  document.getElementById('detail-delete-btn').addEventListener('click', async () => {
+    if (state.activeTicket && confirm(`Are you sure you want to delete ${state.activeTicket.id}?`)) {
+      await fetch(`/api/tickets/${state.activeTicket.id}`, { method: 'DELETE' });
+      document.getElementById('ticket-detail-modal').classList.remove('active');
+    }
+  });
+
+  // Alfred's Create Custom Role Form
+  document.getElementById('btn-create-role').addEventListener('click', () => {
+    document.getElementById('create-role-modal').classList.add('active');
+  });
+
+  document.getElementById('create-role-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const payload = {
+      name: formData.get('name'),
+      description: formData.get('description'),
+      can_create_ticket: formData.get('can_create_ticket') === 'on',
+      can_edit_ticket: formData.get('can_edit_ticket') === 'on',
+      can_delete_ticket: formData.get('can_delete_ticket') === 'on',
+      can_assign_ticket: formData.get('can_assign_ticket') === 'on',
+      can_manage_sprints: formData.get('can_manage_sprints') === 'on',
+      can_manage_roles: formData.get('can_manage_roles') === 'on',
+      can_send_messages: formData.get('can_send_messages') === 'on',
+      can_configure_settings: formData.get('can_configure_settings') === 'on'
+    };
+
+    const res = await fetch('/api/roles', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById('create-role-modal').classList.remove('active');
+      e.target.reset();
+      fetchRoles();
+      showToast(`🛡️ Created custom role: ${data.role.name}`);
+    }
+  });
+}
+
+function setupNavigation() {
+  document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.currentView = btn.dataset.view;
+      renderCurrentView();
+    });
+  });
+}
+
+function renderCurrentView() {
+  document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+  const activePanel = document.getElementById(`view-${state.currentView}`);
+  if (activePanel) activePanel.classList.add('active');
+
+  if (state.currentView === 'kanban') renderKanbanBoard();
+  if (state.currentView === 'workloads') renderWorkloadsView();
+  if (state.currentView === 'estimates') renderEstimatesView();
+  if (state.currentView === 'roles') renderRolesView();
+}
+
+function setupPersonaSwitcher() {
+  const btn = document.getElementById('persona-btn');
+  const modal = document.getElementById('persona-modal');
+  const listContainer = document.getElementById('persona-list-container');
+
+  btn.addEventListener('click', () => {
+    listContainer.innerHTML = '';
+    state.users.forEach(u => {
+      const item = document.createElement('div');
+      item.style.display = 'flex';
+      item.style.alignItems = 'center';
+      item.style.justifyContent = 'space-between';
+      item.style.padding = '12px 14px';
+      item.style.background = u.id === state.currentUserId ? 'rgba(2,132,199,0.15)' : 'var(--bg-main)';
+      item.style.border = '1px solid ' + (u.id === state.currentUserId ? '#0284c7' : 'var(--border-subtle)');
+      item.style.borderRadius = '8px';
+      item.style.cursor = 'pointer';
+
+      item.innerHTML = `
+        <div style="display:flex;align-items:center;gap:12px;">
+          <img src="${u.avatar}" style="width:36px;height:36px;border-radius:50%;">
+          <div>
+            <div style="font-weight:700;font-size:14px;">${u.name}</div>
+            <div style="font-size:12px;color:#94a3b8;">${u.title}</div>
+          </div>
+        </div>
+        <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#38bdf8;background:rgba(56,189,248,0.1);padding:3px 8px;border-radius:4px;font-weight:700;">${(u.role_name || u.role_id).toUpperCase()}</span>
+      `;
+
+      item.addEventListener('click', () => {
+        state.currentUserId = u.id;
+        updatePersonaDisplay();
+        modal.classList.remove('active');
+        fetchNotifications();
+        renderCurrentView();
+        showToast(`👤 Switched active persona to ${u.name} (${u.role_name || u.role_id})`);
+      });
+
+      listContainer.appendChild(item);
+    });
+    modal.classList.add('active');
+  });
+}
+
+function updatePersonaDisplay() {
+  const u = getCurrentUser();
+  document.getElementById('current-user-avatar').src = u.avatar;
+  document.getElementById('current-user-name').innerText = u.name;
+  document.getElementById('current-user-role').innerText = u.role_name || (u.role_id === 'role_owner' ? 'Owner' : 'Developer');
+  document.getElementById('owner-badge-indicator').style.display = isOwner() ? 'inline-block' : 'none';
+}
+
+function setupDrawers() {
+  // Chat Drawer
+  const chatDrawer = document.getElementById('chat-drawer');
+  document.getElementById('open-chat-btn').addEventListener('click', () => {
+    chatDrawer.classList.toggle('open');
+    document.getElementById('unread-chat-counter').style.display = 'none';
+    document.getElementById('unread-chat-counter').innerText = '0';
+  });
+  document.getElementById('close-chat-btn').addEventListener('click', () => {
+    chatDrawer.classList.remove('open');
+  });
+
+  // Chat Target Buttons (#engineering, #general, @Alfred, @Omi, @Me)
+  document.querySelectorAll('.chat-target-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.chat-target-btn').forEach(b => {
+        b.style.background = 'transparent';
+        b.style.color = '#94a3b8';
+      });
+      btn.style.background = '#0284c7';
+      btn.style.color = '#ffffff';
+
+      state.activeChatTarget = {
+        type: btn.dataset.target,
+        id: btn.dataset.id
+      };
+      document.getElementById('chat-title-text').innerText = btn.innerText;
+      fetchMessages();
+    });
+  });
+
+  // Chat Form Send
+  document.getElementById('chat-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('chat-input');
+    const content = input.value.trim();
+    if (!content) return;
+
+    const curUser = getCurrentUser();
+    const payload = {
+      content,
+      channel: state.activeChatTarget.type === 'channel' ? state.activeChatTarget.id : null,
+      recipient_id: state.activeChatTarget.type === 'dm' ? state.activeChatTarget.id : null
+    };
+
+    await fetch('/api/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-id': curUser.id
+      },
+      body: JSON.stringify(payload)
+    });
+
+    input.value = '';
+  });
+
+  // Live Email Sandbox Drawer
+  const emailDrawer = document.getElementById('email-sandbox-drawer');
+  document.getElementById('open-emails-btn').addEventListener('click', () => {
+    emailDrawer.classList.toggle('open');
+  });
+  document.getElementById('close-emails-btn').addEventListener('click', () => {
+    emailDrawer.classList.remove('open');
+  });
+
+  // Notifications Drawer
+  const notifDrawer = document.getElementById('notif-drawer');
+  document.getElementById('notif-bell-btn').addEventListener('click', () => {
+    notifDrawer.classList.toggle('open');
+  });
+  document.getElementById('close-notif-btn').addEventListener('click', () => {
+    notifDrawer.classList.remove('open');
+  });
+
+  document.getElementById('btn-mark-notifs-read').addEventListener('click', async () => {
+    const curUser = getCurrentUser();
+    await fetch('/api/notifications/mark-all-read', {
+      method: 'POST',
+      headers: { 'x-user-id': curUser.id }
+    });
+    state.notifications.forEach(n => n.is_read = true);
+    renderNotifications();
+  });
+}
+
+function isChatDrawerOpen() {
+  return document.getElementById('chat-drawer').classList.contains('open');
+}
+
+function setupFilters() {
+  document.getElementById('filter-assignee').addEventListener('change', (e) => {
+    state.filterAssignee = e.target.value;
+    renderKanbanBoard();
+  });
+
+  document.getElementById('filter-priority').addEventListener('change', (e) => {
+    state.filterPriority = e.target.value;
+    renderKanbanBoard();
+  });
+
+  document.getElementById('ticket-search-input').addEventListener('input', (e) => {
+    state.searchQuery = e.target.value;
+    renderKanbanBoard();
+  });
+}
+
+function showToast(text) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `<span>${text}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    setTimeout(() => toast.remove(), 300);
+  }, 4000);
+}
+
+function escapeHtml(text) {
+  if (!text) return '';
+  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+  return String(text).replace(/[&<>"']/g, m => map[m]);
+}
+
+// Global exposure for in-HTML onclicks
+window.viewTicket = (ticketId) => {
+  const t = state.tickets.find(x => x.id === ticketId);
+  if (t) openTicketDetailModal(t);
+};
+
+window.deleteRole = async (roleId) => {
+  if (confirm('Are you sure you want to delete this custom role?')) {
+    await fetch(`/api/roles/${roleId}`, { method: 'DELETE' });
+    fetchRoles();
+  }
+};
+
+// Start the Application
+window.addEventListener('DOMContentLoaded', initApp);

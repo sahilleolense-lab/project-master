@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Master // ScaleX.io - Real-Time Engineering Operations Matrix</title>
+  <link rel="stylesheet" href="src/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230284c7'/><text y='68' x='20' font-size='60' font-weight='800' fill='white'>M</text></svg>">
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="app-header">
+    <div class="brand-badge">
+      <div class="brand-logo-icon">M</div>
+      <div class="brand-text">
+        <h1>Project Master <span class="org-tag">scalex.io</span></h1>
+      </div>
+    </div>
+
+    <!-- View Switcher Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab-btn active" data-view="kanban">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h4v16H4V4zm6 0h4v10h-4V4zm6 0h4v16h-4V4z"/></svg>
+        Kanban Board
+      </button>
+      <button class="nav-tab-btn" data-view="workloads">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Team Workloads & Pending Items
+      </button>
+      <button class="nav-tab-btn" data-view="estimates">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Estimates & Velocity
+      </button>
+      <button class="nav-tab-btn" data-view="roles">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Role Governance <span id="owner-badge-indicator" style="background:#0284c7;color:#fff;font-size:9px;padding:1px 5px;border-radius:4px;font-weight:700;">ALFRED</span>
+      </button>
+    </nav>
+
+    <!-- Header Actions, Persona Switcher & Controls -->
+    <div class="header-actions">
+      <!-- Database & WS Status Indicator -->
+      <div id="telemetry-pill" style="display:flex;align-items:center;gap:6px;font-size:11px;background:rgba(16,185,129,0.1);color:#34d399;border:1px solid rgba(16,185,129,0.25);padding:4px 10px;border-radius:999px;font-family:'JetBrains Mono',monospace;">
+        <span style="width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 6px #10b981;display:inline-block;"></span>
+        <span id="telemetry-text">PostgreSQL 16 · Live Sync</span>
+      </div>
+
+      <!-- Live Email Sandbox Button -->
+      <button id="open-emails-btn" class="icon-btn" title="Live Email Sandbox (View Sent HTML Emails)">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        <span id="email-counter" class="badge-counter" style="background:#0284c7;">2</span>
+      </button>
+
+      <!-- Instant Messaging Chat Button -->
+      <button id="open-chat-btn" class="icon-btn" title="Open Team Chat (Channels & DMs)">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span id="unread-chat-counter" class="badge-counter" style="display:none;">0</span>
+      </button>
+
+      <!-- Notification Center Bell -->
+      <button id="notif-bell-btn" class="icon-btn" title="Notifications">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span id="notif-counter" class="badge-counter">2</span>
+      </button>
+
+      <!-- 1-Click Persona Switcher -->
+      <div class="persona-switcher" id="persona-btn" title="Switch User Persona (Alfred, Omi, Me)">
+        <img id="current-user-avatar" class="persona-avatar" src="" alt="User">
+        <div class="persona-info">
+          <span id="current-user-name" class="persona-name">Loading...</span>
+          <span id="current-user-role" class="persona-role-badge">Owner</span>
+        </div>
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:#94a3b8;margin-left:4px;"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+
+      <!-- Quick Action: Create Ticket -->
+      <button id="create-ticket-btn" class="btn-primary">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Ticket
+      </button>
+    </div>
+  </header>
+
+  <!-- Main App Shell -->
+  <main class="app-content">
+
+    <!-- VIEW 1: KANBAN BOARD -->
+    <section id="view-kanban" class="view-panel active">
+      <!-- Board Filters Bar -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <input type="text" id="ticket-search-input" class="form-input" placeholder="Search tickets by title, key, or tag..." style="width:280px;padding:6px 12px;font-size:13px;">
+          <select id="filter-assignee" class="form-select" style="width:170px;padding:6px 10px;font-size:13px;">
+            <option value="all">All Assignees</option>
+            <option value="user_alfred">Alfred</option>
+            <option value="user_omi">Omi</option>
+            <option value="user_me">Me (Sahil)</option>
+          </select>
+          <select id="filter-priority" class="form-select" style="width:140px;padding:6px 10px;font-size:13px;">
+            <option value="all">All Priorities</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div style="font-size:12px;color:#94a3b8;font-family:'JetBrains Mono',monospace;">
+          <span id="board-metrics-summary">8 Total Tickets · Real-Time Sync Active</span>
+        </div>
+      </div>
+
+      <!-- 6-Stage Kanban Columns -->
+      <div class="kanban-container" id="kanban-columns">
+        <!-- Columns rendered dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- VIEW 2: TEAM WORKLOADS & PENDING ITEMS -->
+    <section id="view-workloads" class="view-panel">
+      <div style="margin-bottom:24px;">
+        <h2 style="font-size:22px;font-weight:700;margin-bottom:6px;">Team Capacity & Pending Items Matrix</h2>
+        <p style="color:#94a3b8;font-size:14px;">Instant visibility into active tasks vs pending backlog for Alfred, Omi, and Me to eliminate delivery bottlenecks.</p>
+      </div>
+
+      <!-- High-level Sprint Capacity Summary -->
+      <div id="workload-summary-bar" style="display:grid;grid-template-columns:repeat(4, 1fr);gap:16px;margin-bottom:28px;">
+        <!-- Filled dynamically -->
+      </div>
+
+      <!-- Individual Member Cards -->
+      <div class="workload-grid" id="workload-cards-container">
+        <!-- Filled dynamically -->
+      </div>
+    </section>
+
+    <!-- VIEW 3: TASK ESTIMATES & VELOCITY -->
+    <section id="view-estimates" class="view-panel">
+      <div style="margin-bottom:24px;">
+        <h2 style="font-size:22px;font-weight:700;margin-bottom:6px;">Sprint Completion Estimates & Velocity</h2>
+        <p style="color:#94a3b8;font-size:14px;">Track original estimation accuracy, remaining engineering hours, and projected completion targets.</p>
+      </div>
+
+      <!-- Velocity Metrics -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;">
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);padding:18px;border-radius:10px;">
+          <div style="font-size:12px;color:#94a3b8;text-transform:uppercase;font-weight:600;">Total Estimated Hours</div>
+          <div id="vel-total-est" style="font-size:28px;font-weight:800;color:#38bdf8;margin-top:4px;">74.0h</div>
+        </div>
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);padding:18px;border-radius:10px;">
+          <div style="font-size:12px;color:#94a3b8;text-transform:uppercase;font-weight:600;">Engineering Logged</div>
+          <div id="vel-total-logged" style="font-size:28px;font-weight:800;color:#10b981;margin-top:4px;">33.0h</div>
+        </div>
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);padding:18px;border-radius:10px;">
+          <div style="font-size:12px;color:#94a3b8;text-transform:uppercase;font-weight:600;">Remaining To Deliver</div>
+          <div id="vel-total-rem" style="font-size:28px;font-weight:800;color:#f59e0b;margin-top:4px;">41.0h</div>
+        </div>
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);padding:18px;border-radius:10px;">
+          <div style="font-size:12px;color:#94a3b8;text-transform:uppercase;font-weight:600;">Delivery Status</div>
+          <div style="font-size:28px;font-weight:800;color:#10b981;margin-top:4px;">On Track</div>
+        </div>
+      </div>
+
+      <!-- Ticket Estimation Table -->
+      <div style="background:var(--bg-sidebar);border:1px solid var(--border-subtle);border-radius:10px;overflow:hidden;">
+        <table style="width:100%;border-collapse:collapse;text-align:left;font-size:13px;">
+          <thead style="background:rgba(255,255,255,0.03);border-bottom:1px solid var(--border-subtle);color:#94a3b8;">
+            <tr>
+              <th style="padding:12px 18px;">Key</th>
+              <th style="padding:12px 18px;">Ticket Title</th>
+              <th style="padding:12px 18px;">Assignee</th>
+              <th style="padding:12px 18px;">Status</th>
+              <th style="padding:12px 18px;">Estimated</th>
+              <th style="padding:12px 18px;">Logged</th>
+              <th style="padding:12px 18px;">Remaining</th>
+              <th style="padding:12px 18px;">Due Date</th>
+            </tr>
+          </thead>
+          <tbody id="estimates-table-body">
+            <!-- Dynamic rows -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 4: ALFRED'S DYNAMIC ROLE GOVERNANCE PORTAL -->
+    <section id="view-roles" class="view-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+        <div>
+          <h2 style="font-size:22px;font-weight:700;margin-bottom:6px;">Dynamic Role & Permission Matrix</h2>
+          <p style="color:#94a3b8;font-size:14px;">Alfred (Owner) can define custom team roles with granular capability flags.</p>
+        </div>
+        <button id="btn-create-role" class="btn-primary" style="display:none;">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add New Role
+        </button>
+      </div>
+
+      <!-- Role Permission Table -->
+      <div id="roles-display-area">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- DRAWERS & MODALS                                                          -->
+  <!-- ========================================================================= -->
+
+  <!-- 1. Real-Time Instant Messaging Drawer (Channels & DMs) -->
+  <aside id="chat-drawer" class="chat-drawer">
+    <div class="chat-header">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-weight:700;font-size:15px;" id="chat-title-text">#engineering</span>
+        <span style="font-size:11px;background:rgba(56,189,248,0.15);color:#38bdf8;padding:1px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;">ScaleX IM</span>
+      </div>
+      <button id="close-chat-btn" class="icon-btn" style="width:28px;height:28px;">&times;</button>
+    </div>
+
+    <!-- Channel / DM Selector Pill Tabs -->
+    <div style="display:flex;gap:6px;padding:10px 16px;border-bottom:1px solid var(--border-subtle);background:var(--bg-main);overflow-x:auto;">
+      <button class="chat-target-btn active" data-target="channel" data-id="engineering" style="font-size:12px;padding:4px 8px;border-radius:4px;background:#0284c7;color:#fff;border:0;cursor:pointer;">#engineering</button>
+      <button class="chat-target-btn" data-target="channel" data-id="general" style="font-size:12px;padding:4px 8px;border-radius:4px;background:transparent;color:#94a3b8;border:1px solid var(--border-subtle);cursor:pointer;">#general</button>
+      <button class="chat-target-btn" data-target="dm" data-id="user_alfred" style="font-size:12px;padding:4px 8px;border-radius:4px;background:transparent;color:#94a3b8;border:1px solid var(--border-subtle);cursor:pointer;">@Alfred</button>
+      <button class="chat-target-btn" data-target="dm" data-id="user_omi" style="font-size:12px;padding:4px 8px;border-radius:4px;background:transparent;color:#94a3b8;border:1px solid var(--border-subtle);cursor:pointer;">@Omi</button>
+      <button class="chat-target-btn" data-target="dm" data-id="user_me" style="font-size:12px;padding:4px 8px;border-radius:4px;background:transparent;color:#94a3b8;border:1px solid var(--border-subtle);cursor:pointer;">@Me</button>
+    </div>
+
+    <div class="chat-messages-container" id="chat-messages-feed">
+      <!-- Dynamic messages -->
+    </div>
+
+    <form class="chat-input-area" id="chat-form">
+      <input type="text" id="chat-input" class="form-input" placeholder="Type a message or use @Alfred, @Omi..." autocomplete="off">
+      <button type="submit" class="btn-primary" style="padding:0 14px;">Send</button>
+    </form>
+  </aside>
+
+  <!-- 2. Live Email Sandbox Studio Drawer -->
+  <aside id="email-sandbox-drawer" class="email-sandbox-drawer">
+    <div class="chat-header">
+      <div>
+        <div style="font-weight:700;font-size:15px;">Live Email Sandbox Studio</div>
+        <div style="font-size:11px;color:#94a3b8;">Transactional HTML emails generated in real-time</div>
+      </div>
+      <button id="close-emails-btn" class="icon-btn" style="width:28px;height:28px;">&times;</button>
+    </div>
+
+    <div style="display:flex;flex:1;overflow:hidden;">
+      <!-- Email List Column -->
+      <div style="width:220px;border-right:1px solid var(--border-subtle);overflow-y:auto;background:var(--bg-main);" id="email-items-list">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Email Render Preview Pane -->
+      <div style="flex:1;overflow-y:auto;padding:16px;background:#f8fafc;" id="email-preview-pane">
+        <div style="color:#64748b;font-size:13px;text-align:center;margin-top:40px;">Select an email from the left list to inspect rendered HTML.</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 3. Notification Center Drawer -->
+  <aside id="notif-drawer" class="chat-drawer" style="width:340px;">
+    <div class="chat-header">
+      <div style="font-weight:700;font-size:15px;">Notification Center</div>
+      <div style="display:flex;gap:8px;">
+        <button id="btn-mark-notifs-read" style="background:transparent;border:0;color:#38bdf8;font-size:11px;cursor:pointer;font-weight:600;">Mark all read</button>
+        <button id="close-notif-btn" class="icon-btn" style="width:24px;height:24px;">&times;</button>
+      </div>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;" id="notif-feed">
+      <!-- Dynamic notifications -->
+    </div>
+  </aside>
+
+  <!-- 4. Persona Switcher Modal -->
+  <div id="persona-modal" class="modal-overlay">
+    <div class="modal-box" style="width:440px;">
+      <div class="modal-header">
+        <h3 style="font-size:16px;font-weight:700;">Select Active Persona</h3>
+        <button class="close-modal icon-btn" style="width:28px;height:28px;">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;" id="persona-list-container">
+        <!-- Rendered dynamically for Alfred, Omi, and Me -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Create Ticket Modal -->
+  <div id="create-ticket-modal" class="modal-overlay">
+    <div class="modal-box" style="width:640px;">
+      <div class="modal-header">
+        <h3 style="font-size:16px;font-weight:700;">Create Engineering Ticket</h3>
+        <button class="close-modal icon-btn" style="width:28px;height:28px;">&times;</button>
+      </div>
+      <form id="create-ticket-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Title *</label>
+            <input type="text" name="title" class="form-input" required placeholder="e.g. Implement WebSocket reconnection heartbeat">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea name="description" class="form-textarea" rows="3" placeholder="Technical specs, acceptance criteria, or architectural context..."></textarea>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div class="form-group">
+              <label>Status</label>
+              <select name="status" class="form-select">
+                <option value="backlog">Backlog</option>
+                <option value="todo" selected>To Do</option>
+                <option value="in_progress">In Progress</option>
+                <option value="in_review">In Review</option>
+                <option value="blocked">Blocked</option>
+                <option value="done">Done</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Priority</label>
+              <select name="priority" class="form-select">
+                <option value="critical">Critical</option>
+                <option value="high" selected>High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;">
+            <div class="form-group">
+              <label>Assignee</label>
+              <select name="assignee_id" class="form-select" id="form-assignee-select">
+                <option value="user_omi">Omi</option>
+                <option value="user_me" selected>Me (Sahil)</option>
+                <option value="user_alfred">Alfred</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Estimated Hours</label>
+              <input type="number" name="estimated_hours" class="form-input" value="8" step="0.5">
+            </div>
+            <div class="form-group">
+              <label>Component</label>
+              <select name="component" class="form-select">
+                <option value="backend">Backend</option>
+                <option value="frontend">Frontend</option>
+                <option value="postgresql">PostgreSQL</option>
+                <option value="security">Security</option>
+                <option value="devops">DevOps</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="close-modal nav-tab-btn">Cancel</button>
+          <button type="submit" class="btn-primary">Create Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. Rich Ticket Details Modal (Time Tracking, Subtasks, Discussion) -->
+  <div id="ticket-detail-modal" class="modal-overlay">
+    <div class="modal-box" style="width:780px;">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="detail-ticket-id" class="ticket-key" style="font-size:14px;">MAS-101</span>
+          <span id="detail-priority-tag" class="ticket-priority-tag badge-critical">CRITICAL</span>
+          <span id="detail-component-tag" style="font-size:11px;color:#94a3b8;font-family:'JetBrains Mono',monospace;">POSTGRESQL</span>
+        </div>
+        <button class="close-modal icon-btn" style="width:28px;height:28px;">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <h2 id="detail-ticket-title" style="font-size:20px;font-weight:700;margin-bottom:12px;line-height:1.3;">Ticket Title</h2>
+        <p id="detail-ticket-desc" style="color:#94a3b8;font-size:14px;line-height:1.6;margin-bottom:24px;background:rgba(255,255,255,0.02);padding:14px;border-radius:8px;border:1px solid var(--border-subtle);">Description</p>
+
+        <!-- Status & Workflow Quick Transition Bar -->
+        <div style="background:var(--bg-main);border:1px solid var(--border-subtle);padding:14px 18px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:12px;font-weight:600;color:#94a3b8;">STATUS:</span>
+            <select id="detail-status-select" class="form-select" style="width:150px;padding:6px 10px;font-size:13px;font-weight:700;">
+              <option value="backlog">Backlog</option>
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="in_review">In Review</option>
+              <option value="blocked">Blocked</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:12px;font-weight:600;color:#94a3b8;">ASSIGNEE:</span>
+            <select id="detail-assignee-select" class="form-select" style="width:160px;padding:6px 10px;font-size:13px;">
+              <option value="user_alfred">Alfred</option>
+              <option value="user_omi">Omi</option>
+              <option value="user_me">Me (Sahil)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Task Completion Estimation & Time Logging Widget -->
+        <div style="background:rgba(2,132,199,0.06);border:1px solid rgba(2,132,199,0.25);padding:18px;border-radius:10px;margin-bottom:24px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <span style="font-size:13px;font-weight:700;color:#38bdf8;text-transform:uppercase;letter-spacing:0.05em;">Completion Estimation & Time Logged</span>
+            <span id="detail-progress-percent" style="font-size:13px;font-weight:700;color:#38bdf8;font-family:'JetBrains Mono',monospace;">60% Complete</span>
+          </div>
+
+          <div class="progress-bar-bg" style="height:8px;margin-bottom:12px;">
+            <div id="detail-progress-fill" class="progress-bar-fill" style="width:60%;"></div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:16px;">
+            <div><b>Estimated:</b> <span id="detail-est-hrs">16.0</span>h</div>
+            <div><b>Logged:</b> <span id="detail-logged-hrs" style="color:#10b981;font-weight:700;">10.0</span>h</div>
+            <div><b>Remaining:</b> <span id="detail-rem-hrs" style="color:#f59e0b;font-weight:700;">6.0</span>h</div>
+          </div>
+
+          <!-- Quick Time Logging Buttons -->
+          <div style="display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06);">
+            <span style="font-size:12px;color:#94a3b8;">Log Work:</span>
+            <button class="log-time-btn nav-tab-btn" data-hours="0.5" style="border:1px solid var(--border-subtle);">+30m</button>
+            <button class="log-time-btn nav-tab-btn" data-hours="1.0" style="border:1px solid var(--border-subtle);">+1 hour</button>
+            <button class="log-time-btn nav-tab-btn" data-hours="2.0" style="border:1px solid var(--border-subtle);">+2 hours</button>
+          </div>
+        </div>
+
+        <!-- Subtasks Checklist Section -->
+        <div style="margin-bottom:24px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <span style="font-size:13px;font-weight:700;text-transform:uppercase;color:#94a3b8;">Subtasks & Checklist</span>
+            <span id="detail-subtask-fraction" style="font-size:12px;color:#64748b;font-family:'JetBrains Mono',monospace;">2/3 Done</span>
+          </div>
+          <div id="detail-subtasks-list" style="display:flex;flex-direction:column;gap:8px;">
+            <!-- Rendered subtask items -->
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <input type="text" id="new-subtask-input" class="form-input" placeholder="Add subtask and press enter..." style="padding:6px 12px;font-size:13px;">
+            <button id="add-subtask-btn" class="nav-tab-btn" style="border:1px solid var(--border-subtle);white-space:nowrap;">+ Add</button>
+          </div>
+        </div>
+
+        <!-- Ticket Contextual Discussion Thread -->
+        <div>
+          <span style="display:block;font-size:13px;font-weight:700;text-transform:uppercase;color:#94a3b8;margin-bottom:10px;">Threaded Discussion</span>
+          <div id="detail-ticket-comments" style="display:flex;flex-direction:column;gap:10px;max-height:200px;overflow-y:auto;background:var(--bg-main);padding:14px;border-radius:8px;border:1px solid var(--border-subtle);margin-bottom:10px;">
+            <!-- Ticket specific messages -->
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="detail-comment-input" class="form-input" placeholder="Write a comment or mention @Alfred, @Omi..." style="font-size:13px;">
+            <button id="detail-comment-send-btn" class="btn-primary" style="padding:0 16px;">Reply</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button id="detail-delete-btn" style="background:transparent;border:1px solid var(--accent-red);color:var(--accent-red);padding:6px 14px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">Delete Ticket</button>
+        <button class="close-modal btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Alfred's Create Custom Role Modal -->
+  <div id="create-role-modal" class="modal-overlay">
+    <div class="modal-box" style="width:540px;">
+      <div class="modal-header">
+        <h3 style="font-size:16px;font-weight:700;">Create Custom Role (Alfred Owner Console)</h3>
+        <button class="close-modal icon-btn" style="width:28px;height:28px;">&times;</button>
+      </div>
+      <form id="create-role-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Role Name *</label>
+            <input type="text" name="name" class="form-input" required placeholder="e.g. Lead QA Engineer">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <input type="text" name="description" class="form-input" placeholder="e.g. Test automation and release sign-off">
+          </div>
+          <div style="margin-top:16px;">
+            <label style="font-size:12px;font-weight:700;color:#94a3b8;display:block;margin-bottom:12px;">PERMISSIONS TOGGLE MATRIX</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;">
+              <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="can_create_ticket" checked> Can Create Tickets</label>
+              <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="can_edit_ticket" checked> Can Edit Tickets</label>
+              <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="can_delete_ticket"> Can Delete Tickets</label>
+              <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="can_assign_ticket" checked> Can Assign Tickets</label>
+              <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="can_manage_sprints"> Can Manage Sprints</label>
+              <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="can_manage_roles"> Can Manage Roles</label>
+              <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="can_send_messages" checked> Can Send Messages</label>
+              <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="can_configure_settings"> Configure Settings</label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="close-modal nav-tab-btn">Cancel</button>
+          <button type="submit" class="btn-primary">Save Role</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Main JavaScript Bundle -->
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
