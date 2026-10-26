@@ -668,3 +668,147 @@ body {
   from { transform: translateX(50px); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
+
+/* ==============================================================================
+   WORLD CLOCKS & MULTI-TIMEZONE COLLABORATION STRIP
+   ============================================================================== */
+.timezone-strip {
+  background: #060911;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  overflow-x: auto;
+  z-index: 30;
+}
+
+.timezone-clocks-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.timezone-clock-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: all 0.2s ease;
+  min-width: 200px;
+}
+
+.timezone-clock-card:hover {
+  border-color: rgba(56, 189, 248, 0.4);
+  background: var(--bg-card-hover);
+}
+
+.tz-flag {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.tz-details {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.tz-user-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tz-time-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent-cyan);
+}
+
+.tz-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.tz-dot-available {
+  background: var(--accent-green);
+  box-shadow: 0 0 6px var(--accent-green);
+}
+
+.tz-dot-offhours {
+  background: var(--accent-amber);
+  box-shadow: 0 0 6px var(--accent-amber);
+}
+
+.tz-dot-sleeping {
+  background: #a855f7;
+  box-shadow: 0 0 6px #a855f7;
+}
+
+.tz-diff-pill {
+  font-size: 10px;
+  color: var(--text-dim);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.overlap-modal-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 20px 0;
+  background: #060910;
+  padding: 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+}
+
+.timeline-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.timeline-user-label {
+  width: 140px;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.timeline-hours-bar {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 2px;
+  height: 24px;
+}
+
+.timeline-hour-slot {
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-family: 'JetBrains Mono', monospace;
+  color: #fff;
+}
+
+.slot-sleep { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+.slot-wake { background: rgba(245, 158, 11, 0.25); color: #fbbf24; }
+.slot-work { background: rgba(16, 185, 129, 0.45); color: #34d399; font-weight: 700; }
+.slot-overlap { background: #0284c7; box-shadow: 0 0 8px rgba(2, 132, 199, 0.8); color: #fff; font-weight: 800; }
+

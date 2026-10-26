@@ -111,6 +111,13 @@ function seedMemoryStore() {
         role_id: 'role_owner',
         title: 'System Owner & Head of Architecture',
         status: 'online',
+        country: 'United Kingdom',
+        country_code: 'GB',
+        flag: '🇬🇧',
+        timezone: 'Europe/London',
+        city: 'London',
+        work_start: 9,
+        work_end: 18,
         created_at: new Date().toISOString()
       },
       {
@@ -121,6 +128,13 @@ function seedMemoryStore() {
         role_id: 'role_developer',
         title: 'Senior Core Systems Engineer',
         status: 'online',
+        country: 'Japan',
+        country_code: 'JP',
+        flag: '🇯🇵',
+        timezone: 'Asia/Tokyo',
+        city: 'Tokyo',
+        work_start: 9,
+        work_end: 18,
         created_at: new Date().toISOString()
       },
       {
@@ -131,6 +145,13 @@ function seedMemoryStore() {
         role_id: 'role_developer',
         title: 'Full-Stack Lead Developer',
         status: 'online',
+        country: 'India',
+        country_code: 'IN',
+        flag: '🇮🇳',
+        timezone: 'Asia/Kolkata',
+        city: 'Mumbai / Bangalore',
+        work_start: 9,
+        work_end: 18,
         created_at: new Date().toISOString()
       }
     ];
@@ -646,6 +667,18 @@ export async function query(text, params = []) {
       memoryStore.roles[idx] = { ...memoryStore.roles[idx], ...updates };
       saveJsonStore();
       return { rows: [memoryStore.roles[idx]], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  if (lowerSql.startsWith('update users')) {
+    const id = params[0];
+    const updates = params[1];
+    const idx = memoryStore.users.findIndex(u => u.id === id);
+    if (idx !== -1) {
+      memoryStore.users[idx] = { ...memoryStore.users[idx], ...updates };
+      saveJsonStore();
+      return { rows: [memoryStore.users[idx]], rowCount: 1 };
     }
     return { rows: [], rowCount: 0 };
   }

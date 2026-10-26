@@ -82,6 +82,23 @@
     </div>
   </header>
 
+  <!-- World Clocks & Team Timezone Collaboration Strip -->
+  <section class="timezone-strip" id="timezone-strip">
+    <div class="timezone-clocks-group" id="timezone-clocks-container">
+      <!-- Dynamically filled with live ticking clocks for Alfred, Omi, and Me -->
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button id="btn-overlap-modal" class="nav-tab-btn" style="border:1px solid var(--border-subtle);font-size:12px;padding:5px 10px;" title="Find Golden Overlap Collaboration Hours">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Golden Overlap Hours
+      </button>
+      <button id="btn-edit-timezone" class="nav-tab-btn" style="border:1px solid var(--border-subtle);font-size:12px;padding:5px 10px;" title="Update My Country & Timezone">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+        My Timezone
+      </button>
+    </div>
+  </section>
+
   <!-- Main App Shell -->
   <main class="app-content">
 
@@ -493,6 +510,83 @@
         <div class="modal-footer">
           <button type="button" class="close-modal nav-tab-btn">Cancel</button>
           <button type="submit" class="btn-primary">Save Role</button>
+        </div>
+      </form>
+    </div>
+  <!-- 8. Golden Collaboration Hours Overlap Modal -->
+  <div id="overlap-modal" class="modal-overlay">
+    <div class="modal-box" style="width:720px;">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:16px;font-weight:700;">Global Team Timezone Overlap Matrix</h3>
+          <div style="font-size:12px;color:#94a3b8;">Discover the golden cross-timezone collaboration window for Alfred, Omi, and Me</div>
+        </div>
+        <button class="close-modal icon-btn" style="width:28px;height:28px;">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:rgba(2,132,199,0.1);border:1px solid rgba(2,132,199,0.3);padding:12px 16px;border-radius:8px;font-size:13px;color:#38bdf8;margin-bottom:16px;">
+          💡 <b>Golden Collaboration Window:</b> The blue highlighted slots indicate the optimal 3-4 hour window where all team members are awake and available for standups, pairing, or architectural discussions.
+        </div>
+
+        <div class="overlap-modal-timeline" id="overlap-timeline-container">
+          <!-- Rendered dynamically for Alfred, Omi, and Me -->
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:center;gap:18px;font-size:11px;font-family:'JetBrains Mono',monospace;margin-top:12px;">
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:2px;background:rgba(16,185,129,0.45);display:inline-block;"></span> Core Work (9AM-6PM)</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:2px;background:rgba(245,158,11,0.25);display:inline-block;"></span> Flexible / Evening</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:2px;background:rgba(168,85,247,0.2);display:inline-block;"></span> Sleeping / Night</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:2px;background:#0284c7;display:inline-block;"></span> ⚡ Golden Overlap Window</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="close-modal btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Edit My Timezone & Country Modal -->
+  <div id="edit-timezone-modal" class="modal-overlay">
+    <div class="modal-box" style="width:480px;">
+      <div class="modal-header">
+        <h3 style="font-size:16px;font-weight:700;">Update My Country & Timezone</h3>
+        <button class="close-modal icon-btn" style="width:28px;height:28px;">&times;</button>
+      </div>
+      <form id="edit-timezone-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Country *</label>
+            <select id="tz-form-country" name="country" class="form-select">
+              <option value="United Kingdom|GB|🇬🇧|Europe/London|London">🇬🇧 United Kingdom (London, GMT/BST)</option>
+              <option value="Japan|JP|🇯🇵|Asia/Tokyo|Tokyo">🇯🇵 Japan (Tokyo, JST UTC+9)</option>
+              <option value="India|IN|🇮🇳|Asia/Kolkata|Mumbai / Bangalore">🇮🇳 India (Mumbai, IST UTC+5:30)</option>
+              <option value="United States|US|🇺🇸|America/New_York|New York">🇺🇸 United States (New York, EST/EDT)</option>
+              <option value="United States|US|🇺🇸|America/Chicago|Chicago">🇺🇸 United States (Chicago, CST/CDT)</option>
+              <option value="United States|US|🇺🇸|America/Los_Angeles|San Francisco">🇺🇸 United States (San Francisco, PST/PDT)</option>
+              <option value="Singapore|SG|🇸🇬|Asia/Singapore|Singapore">🇸🇬 Singapore (SGT UTC+8)</option>
+              <option value="Germany|DE|🇩🇪|Europe/Berlin|Berlin">🇩🇪 Germany (Berlin, CET/CEST)</option>
+              <option value="Australia|AU|🇦🇺|Australia/Sydney|Sydney">🇦🇺 Australia (Sydney, AEST UTC+10)</option>
+              <option value="United Arab Emirates|AE|🇦🇪|Asia/Dubai|Dubai">🇦🇪 UAE (Dubai, GST UTC+4)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>City Label</label>
+            <input type="text" id="tz-form-city" name="city" class="form-input" placeholder="e.g. London, Tokyo, Mumbai...">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group">
+              <label>Work Start (Hour)</label>
+              <input type="number" id="tz-form-start" name="work_start" class="form-input" min="0" max="23" value="9">
+            </div>
+            <div class="form-group">
+              <label>Work End (Hour)</label>
+              <input type="number" id="tz-form-end" name="work_end" class="form-input" min="0" max="23" value="18">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="close-modal nav-tab-btn">Cancel</button>
+          <button type="submit" class="btn-primary">Save Timezone Settings</button>
         </div>
       </form>
     </div>

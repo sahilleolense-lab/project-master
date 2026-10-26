@@ -11,11 +11,11 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Users: Alfred (Owner), Omi (Developer), Me (Developer / Sahil)
-INSERT INTO users (id, name, email, avatar, role_id, title, status)
+INSERT INTO users (id, name, email, avatar, role_id, title, status, country, country_code, flag, timezone, city, work_start, work_end)
 VALUES
-('user_alfred', 'Alfred', 'alfred@scalex.io', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80', 'role_owner', 'System Owner & Head of Architecture', 'online'),
-('user_omi', 'Omi', 'omi@scalex.io', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80', 'role_developer', 'Senior Core Systems Engineer', 'online'),
-('user_me', 'Me (Sahil)', 'sahil@scalex.io', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=256&q=80', 'role_developer', 'Full-Stack Lead Developer', 'online')
+('user_alfred', 'Alfred', 'alfred@scalex.io', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80', 'role_owner', 'System Owner & Head of Architecture', 'online', 'United Kingdom', 'GB', '🇬🇧', 'Europe/London', 'London', 9, 18),
+('user_omi', 'Omi', 'omi@scalex.io', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80', 'role_developer', 'Senior Core Systems Engineer', 'online', 'Japan', 'JP', '🇯🇵', 'Asia/Tokyo', 'Tokyo', 9, 18),
+('user_me', 'Me (Sahil)', 'sahil@scalex.io', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=256&q=80', 'role_developer', 'Full-Stack Lead Developer', 'online', 'India', 'IN', '🇮🇳', 'Asia/Kolkata', 'Mumbai / Bangalore', 9, 18)
 ON CONFLICT (id) DO NOTHING;
 
 -- Tickets: High-impact engineering tickets showcasing full Kanban lifecycle

@@ -51,6 +51,11 @@ async function initApp() {
   updatePersonaDisplay();
   renderNotifications();
   renderEmailSandbox();
+
+  // Multi-Timezone Strip & Live Clocks
+  setupTimezoneModals();
+  renderTimezoneStrip();
+  setInterval(renderTimezoneStrip, 1000);
 }
 
 function initWebSocket() {
@@ -150,6 +155,16 @@ function handleWebSocketEvent(data) {
     case 'ROLE_UPDATED':
       fetchRoles();
       showToast(`🛡️ Role Governance updated: ${data.role ? data.role.name : ''}`);
+      break;
+
+    case 'USER_TIMEZONE_UPDATED':
+      const uIdx = state.users.findIndex(u => u.id === data.userId);
+      if (uIdx !== -1) {
+        state.users[uIdx] = { ...state.users[uIdx], ...data.updates };
+      }
+      renderTimezoneStrip();
+      if (state.currentView === 'workloads') renderWorkloadsView();
+      showToast(`🌍 Timezone settings updated.`);
       break;
   }
 }
@@ -420,12 +435,21 @@ function renderWorkloadsView() {
 
     const capColor = metrics.capacityPercentage > 100 ? '#ef4444' : metrics.capacityPercentage > 80 ? '#f59e0b' : '#10b981';
 
+    const fullUser = state.users.find(u => u.id === user.id) || user;
+    const { timeString, statusClass } = getUserLocalTimeInfo(fullUser);
+
     card.innerHTML = `
       <div class="workload-user-header">
         <img class="workload-avatar" src="${user.avatar}" alt="${user.name}">
-        <div>
-          <div style="font-weight:700;font-size:16px;">${user.name}</div>
-          <div style="font-size:12px;color:#94a3b8;">${user.title}</div>
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="font-weight:700;font-size:16px;">${fullUser.flag || '🌍'} ${user.name}</div>
+            <div style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#38bdf8;font-weight:700;display:flex;align-items:center;gap:5px;">
+              <span class="tz-status-dot ${statusClass}"></span>
+              <span>${timeString}</span>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#94a3b8;">${fullUser.city || 'Remote'} · ${fullUser.country || 'Global'} (${fullUser.timezone || 'UTC'})</div>
         </div>
       </div>
 
@@ -590,6 +614,41 @@ function renderChatMessages() {
   container.innerHTML = '';
 
   const curUser = getCurrentUser();
+
+  // If in a 1-on-1 Direct Message, render recipient timezone & availability status banner
+  if (state.activeChatTarget.type === 'dm') {
+    const targetUser = state.users.find(u => u.id === state.activeChatTarget.id);
+    if (targetUser) {
+      const { timeString, status, statusLabel, statusClass } = getUserLocalTimeInfo(targetUser);
+      const isNight = status === 'sleeping';
+
+      const banner = document.createElement('div');
+      banner.style.background = isNight ? 'rgba(168,85,247,0.1)' : 'rgba(2,132,199,0.1)';
+      banner.style.border = '1px solid ' + (isNight ? 'rgba(168,85,247,0.3)' : 'rgba(56,189,248,0.25)');
+      banner.style.padding = '10px 14px';
+      banner.style.borderRadius = '8px';
+      banner.style.fontSize = '12px';
+      banner.style.marginBottom = '12px';
+      banner.style.lineHeight = '1.4';
+
+      banner.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;">
+          <div>
+            <span>${targetUser.flag || '🌍'} <b>${targetUser.name}</b> in <b>${targetUser.city || targetUser.country}</b></span>
+          </div>
+          <div style="font-family:'JetBrains Mono',monospace;font-weight:700;color:${isNight ? '#c084fc' : '#38bdf8'};display:flex;align-items:center;gap:6px;">
+            <span class="tz-status-dot ${statusClass}"></span>
+            <span>${timeString}</span>
+          </div>
+        </div>
+        <div style="font-size:11px;color:#94a3b8;">
+          ${isNight ? '🌙 Outside core hours (deep night). Feel free to send async notes!' : '☀️ In core working window. Great time for live chat & pairing!'}
+        </div>
+      `;
+
+      container.appendChild(banner);
+    }
+  }
 
   state.messages.forEach(msg => {
     const isMe = msg.sender_id === curUser.id;
@@ -1174,6 +1233,283 @@ function escapeHtml(text) {
   return String(text).replace(/[&<>"']/g, m => map[m]);
 }
 
+// ==============================================================================
+// 12. MULTI-TIMEZONE ENGINE & WORLD CLOCKS
+// ==============================================================================
+
+function getUserLocalTimeInfo(user) {
+  const tz = user.timezone || 'UTC';
+  const now = new Date();
+
+  let timeString = '--:--:--';
+  let hour = 12;
+  let minute = 0;
+
+  try {
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
+    timeString = formatter.format(now);
+
+    const hourFormatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      hour: 'numeric',
+      hour12: false
+    });
+    hour = parseInt(hourFormatter.format(now), 10);
+  } catch (err) {
+    console.warn(`[Timezone] Error parsing timezone "${tz}":`, err.message);
+  }
+
+  // Evaluate working hours status
+  const start = user.work_start !== undefined ? user.work_start : 9;
+  const end = user.work_end !== undefined ? user.work_end : 18;
+
+  let status = 'offhours';
+  let statusLabel = 'Flexible Window';
+  let statusClass = 'tz-dot-offhours';
+
+  if (hour >= start && hour < end) {
+    status = 'available';
+    statusLabel = 'Core Working Hours';
+    statusClass = 'tz-dot-available';
+  } else if (hour >= 23 || hour < 7) {
+    status = 'sleeping';
+    statusLabel = 'Deep Sleep / Night';
+    statusClass = 'tz-dot-sleeping';
+  }
+
+  return { timeString, hour, status, statusLabel, statusClass };
+}
+
+function getTimezoneDiffText(targetTz, baseTz) {
+  if (targetTz === baseTz) return 'Your local time';
+  try {
+    const now = new Date();
+    const utcDate = new Date(now.toLocaleString('en-US', { timeZone: 'UTC' }));
+    const targetDate = new Date(now.toLocaleString('en-US', { timeZone: targetTz }));
+    const baseDate = new Date(now.toLocaleString('en-US', { timeZone: baseTz }));
+
+    const diffHours = (targetDate - baseDate) / (1000 * 60 * 60);
+    const sign = diffHours > 0 ? '+' : '';
+    const rounded = Math.round(diffHours * 10) / 10;
+    if (rounded === 0) return 'Same time';
+    return `${sign}${rounded}h vs you`;
+  } catch (e) {
+    return '';
+  }
+}
+
+function renderTimezoneStrip() {
+  const container = document.getElementById('timezone-clocks-container');
+  if (!container) return;
+
+  const curUser = getCurrentUser();
+  const curTz = curUser.timezone || 'UTC';
+
+  container.innerHTML = '';
+
+  state.users.forEach(u => {
+    const { timeString, status, statusLabel, statusClass } = getUserLocalTimeInfo(u);
+    const diffText = getTimezoneDiffText(u.timezone || 'UTC', curTz);
+
+    const card = document.createElement('div');
+    card.className = 'timezone-clock-card';
+    card.title = `${u.name} · ${u.city || u.country} (${u.timezone || 'UTC'})\nStatus: ${statusLabel}\nWorking Hours: ${u.work_start || 9}:00 - ${u.work_end || 18}:00`;
+
+    card.innerHTML = `
+      <span class="tz-flag">${u.flag || '🌍'}</span>
+      <div class="tz-details">
+        <div class="tz-user-name">
+          <span>${u.name}</span>
+          <span class="tz-status-dot ${statusClass}"></span>
+          <span style="font-size:10px;color:#94a3b8;font-weight:normal;">${u.city ? u.city.split('/')[0].trim() : u.country}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+          <span class="tz-time-text">${timeString}</span>
+          <span class="tz-diff-pill">${diffText}</span>
+        </div>
+      </div>
+    `;
+
+    container.appendChild(card);
+  });
+}
+
+function renderOverlapModal() {
+  const container = document.getElementById('overlap-timeline-container');
+  if (!container) return;
+
+  container.innerHTML = '';
+
+  // Header row: UTC Hours 00 to 23
+  const headerRow = document.createElement('div');
+  headerRow.className = 'timeline-row';
+  headerRow.innerHTML = `
+    <div class="timeline-user-label" style="color:#94a3b8;font-size:11px;">UTC HOUR</div>
+    <div class="timeline-hours-bar">
+      ${Array.from({ length: 24 }, (_, i) => `<div class="timeline-hour-slot" style="background:transparent;color:#64748b;font-size:10px;">${i}</div>`).join('')}
+    </div>
+  `;
+  container.appendChild(headerRow);
+
+  const teamSlots = []; // hour -> count of active members
+
+  for (let h = 0; h < 24; h++) {
+    teamSlots[h] = 0;
+  }
+
+  // Row for each member
+  state.users.forEach(u => {
+    const tz = u.timezone || 'UTC';
+    const row = document.createElement('div');
+    row.className = 'timeline-row';
+
+    const slotsHtml = [];
+
+    for (let utcHour = 0; utcHour < 24; utcHour++) {
+      // Calculate local hour for this member at this UTC hour
+      const dummyDate = new Date(Date.UTC(2026, 9, 26, utcHour, 0, 0));
+      const localHourStr = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hour12: false }).format(dummyDate);
+      const localHour = parseInt(localHourStr, 10);
+
+      const start = u.work_start || 9;
+      const end = u.work_end || 18;
+
+      let slotType = 'slot-sleep';
+      let hourLabel = `${localHour}h`;
+
+      if (localHour >= start && localHour < end) {
+        slotType = 'slot-work';
+        teamSlots[utcHour]++;
+      } else if ((localHour >= 7 && localHour < start) || (localHour >= end && localHour < 22)) {
+        slotType = 'slot-wake';
+        teamSlots[utcHour] += 0.5;
+      }
+
+      slotsHtml.push(`<div class="timeline-hour-slot ${slotType}" title="${u.name}: ${localHour}:00 local (${slotType.replace('slot-', '')})">${localHour}</div>`);
+    }
+
+    row.innerHTML = `
+      <div class="timeline-user-label">
+        <span>${u.flag || '🌍'}</span>
+        <span style="font-size:12px;">${u.name}</span>
+      </div>
+      <div class="timeline-hours-bar">
+        ${slotsHtml.join('')}
+      </div>
+    `;
+
+    container.appendChild(row);
+  });
+
+  // Overlap Consensus Row
+  const overlapRow = document.createElement('div');
+  overlapRow.className = 'timeline-row';
+  overlapRow.style.marginTop = '8px';
+  overlapRow.style.paddingTop = '10px';
+  overlapRow.style.borderTop = '1px solid var(--border-subtle)';
+
+  const overlapSlotsHtml = teamSlots.map((score, h) => {
+    const isGolden = score >= 2;
+    return `<div class="timeline-hour-slot ${isGolden ? 'slot-overlap' : 'slot-sleep'}" title="UTC ${h}:00 - Alignment Score: ${score}">${isGolden ? '★' : '·'}</div>`;
+  });
+
+  overlapRow.innerHTML = `
+    <div class="timeline-user-label" style="color:#38bdf8;font-weight:800;font-size:11px;">
+      ⚡ GOLDEN WINDOW
+    </div>
+    <div class="timeline-hours-bar">
+      ${overlapSlotsHtml.join('')}
+    </div>
+  `;
+  container.appendChild(overlapRow);
+}
+
+function setupTimezoneModals() {
+  // Overlap Modal Button
+  const btnOverlap = document.getElementById('btn-overlap-modal');
+  if (btnOverlap) {
+    btnOverlap.addEventListener('click', () => {
+      renderOverlapModal();
+      document.getElementById('overlap-modal').classList.add('active');
+    });
+  }
+
+  // Edit My Timezone Button
+  const btnEditTz = document.getElementById('btn-edit-timezone');
+  if (btnEditTz) {
+    btnEditTz.addEventListener('click', () => {
+      const curUser = getCurrentUser();
+      const select = document.getElementById('tz-form-country');
+      const cityInput = document.getElementById('tz-form-city');
+      const startInput = document.getElementById('tz-form-start');
+      const endInput = document.getElementById('tz-form-end');
+
+      // Pre-fill
+      cityInput.value = curUser.city || '';
+      startInput.value = curUser.work_start || 9;
+      endInput.value = curUser.work_end || 18;
+
+      // Select country match if found
+      Array.from(select.options).forEach(opt => {
+        if (opt.value.includes(curUser.timezone)) {
+          opt.selected = true;
+        }
+      });
+
+      document.getElementById('edit-timezone-modal').classList.add('active');
+    });
+  }
+
+  // Edit Timezone Form Submit
+  const formEditTz = document.getElementById('edit-timezone-form');
+  if (formEditTz) {
+    formEditTz.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const curUser = getCurrentUser();
+      const selectVal = document.getElementById('tz-form-country').value;
+      const [country, country_code, flag, timezone, defaultCity] = selectVal.split('|');
+
+      const customCity = document.getElementById('tz-form-city').value.trim() || defaultCity;
+      const work_start = parseInt(document.getElementById('tz-form-start').value, 10) || 9;
+      const work_end = parseInt(document.getElementById('tz-form-end').value, 10) || 18;
+
+      const payload = {
+        country,
+        country_code,
+        flag,
+        timezone,
+        city: customCity,
+        work_start,
+        work_end
+      };
+
+      const res = await fetch(`/api/users/${curUser.id}/timezone`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.success) {
+        // Update local user
+        const uIdx = state.users.findIndex(u => u.id === curUser.id);
+        if (uIdx !== -1) {
+          state.users[uIdx] = { ...state.users[uIdx], ...payload };
+        }
+        document.getElementById('edit-timezone-modal').classList.remove('active');
+        renderTimezoneStrip();
+        if (state.currentView === 'workloads') renderWorkloadsView();
+        showToast(`🌍 Timezone updated to ${flag} ${country} (${timezone})`);
+      }
+    });
+  }
+}
+
 // Global exposure for in-HTML onclicks
 window.viewTicket = (ticketId) => {
   const t = state.tickets.find(x => x.id === ticketId);
@@ -1189,3 +1525,4 @@ window.deleteRole = async (roleId) => {
 
 // Start the Application
 window.addEventListener('DOMContentLoaded', initApp);
+

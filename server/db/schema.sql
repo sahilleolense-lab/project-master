@@ -29,6 +29,13 @@ CREATE TABLE IF NOT EXISTS users (
     role_id VARCHAR(64) REFERENCES roles(id) ON DELETE SET NULL,
     title VARCHAR(128),
     status VARCHAR(32) DEFAULT 'online', -- online, busy, away, offline
+    country VARCHAR(64) DEFAULT 'United States',
+    country_code VARCHAR(8) DEFAULT 'US',
+    flag VARCHAR(8) DEFAULT '🇺🇸',
+    timezone VARCHAR(64) DEFAULT 'UTC',
+    city VARCHAR(64) DEFAULT 'Remote',
+    work_start INTEGER DEFAULT 9,
+    work_end INTEGER DEFAULT 18,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 

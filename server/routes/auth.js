@@ -52,4 +52,34 @@ router.post('/', async (req, res) => {
   }
 });
 
+// UPDATE user timezone & country settings
+router.put('/:id/timezone', async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const { country, country_code, flag, timezone, city, work_start, work_end } = req.body;
+
+    const updates = {};
+    if (country) updates.country = country;
+    if (country_code) updates.country_code = country_code;
+    if (flag) updates.flag = flag;
+    if (timezone) updates.timezone = timezone;
+    if (city) updates.city = city;
+    if (work_start !== undefined) updates.work_start = Number(work_start);
+    if (work_end !== undefined) updates.work_end = Number(work_end);
+
+    const result = await query('UPDATE users', [userId, updates]);
+    const updatedUser = result.rows && result.rows.length > 0 ? result.rows[0] : updates;
+
+    broadcast({
+      type: 'USER_TIMEZONE_UPDATED',
+      userId,
+      updates
+    });
+
+    res.json({ success: true, user: updatedUser });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 export default router;
