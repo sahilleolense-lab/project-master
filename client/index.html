@@ -24,6 +24,10 @@
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h4v16H4V4zm6 0h4v10h-4V4zm6 0h4v16h-4V4z"/></svg>
         Kanban Board
       </button>
+      <button class="nav-tab-btn" data-view="standups">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Daily Progress Feed <span style="background:#10b981;color:#fff;font-size:9px;padding:1px 5px;border-radius:4px;font-weight:700;">LOI §5</span>
+      </button>
       <button class="nav-tab-btn" data-view="workloads">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         Team Workloads & Pending Items
@@ -65,7 +69,7 @@
       </button>
 
       <!-- 1-Click Persona Switcher -->
-      <div class="persona-switcher" id="persona-btn" title="Switch User Persona (Alfred, Omi, Me)">
+      <div class="persona-switcher" id="persona-btn" title="Switch User Persona (Dr. Alfred Latigo, Omkar Tillu, Sahil Kargutkar)">
         <img id="current-user-avatar" class="persona-avatar" src="" alt="User">
         <div class="persona-info">
           <span id="current-user-name" class="persona-name">Loading...</span>
@@ -85,7 +89,7 @@
   <!-- World Clocks & Team Timezone Collaboration Strip -->
   <section class="timezone-strip" id="timezone-strip">
     <div class="timezone-clocks-group" id="timezone-clocks-container">
-      <!-- Dynamically filled with live ticking clocks for Alfred, Omi, and Me -->
+      <!-- Dynamically filled with live ticking clocks for Dr. Latigo, Omkar, and Sahil -->
     </div>
     <div style="display:flex;align-items:center;gap:10px;">
       <button id="btn-overlap-modal" class="nav-tab-btn" style="border:1px solid var(--border-subtle);font-size:12px;padding:5px 10px;" title="Find Golden Overlap Collaboration Hours">
@@ -106,15 +110,23 @@
     <section id="view-kanban" class="view-panel active">
       <!-- Board Filters Bar -->
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
-        <div style="display:flex;align-items:center;gap:12px;">
-          <input type="text" id="ticket-search-input" class="form-input" placeholder="Search tickets by title, key, or tag..." style="width:280px;padding:6px 12px;font-size:13px;">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <input type="text" id="ticket-search-input" class="form-input" placeholder="Search tickets by title, key, or tag..." style="width:240px;padding:6px 12px;font-size:13px;">
+          <select id="filter-project" class="form-select" style="width:190px;padding:6px 10px;font-size:13px;">
+            <option value="all">All Prototypes</option>
+            <option value="crusher_mgmt">Crusher Management</option>
+            <option value="diesel_fuel">Diesel Bulk Fuel</option>
+            <option value="property_tax">Property Registration Tax</option>
+            <option value="archmaster">Archmaster</option>
+            <option value="scalex_core">ScaleX Core Platform</option>
+          </select>
           <select id="filter-assignee" class="form-select" style="width:170px;padding:6px 10px;font-size:13px;">
             <option value="all">All Assignees</option>
-            <option value="user_alfred">Alfred</option>
-            <option value="user_omi">Omi</option>
-            <option value="user_me">Me (Sahil)</option>
+            <option value="user_alfred">Dr. Alfred Latigo</option>
+            <option value="user_omi">Omkar Tillu (Omi)</option>
+            <option value="user_me">Sahil Kargutkar</option>
           </select>
-          <select id="filter-priority" class="form-select" style="width:140px;padding:6px 10px;font-size:13px;">
+          <select id="filter-priority" class="form-select" style="width:130px;padding:6px 10px;font-size:13px;">
             <option value="all">All Priorities</option>
             <option value="critical">Critical</option>
             <option value="high">High</option>
@@ -137,7 +149,7 @@
     <section id="view-workloads" class="view-panel">
       <div style="margin-bottom:24px;">
         <h2 style="font-size:22px;font-weight:700;margin-bottom:6px;">Team Capacity & Pending Items Matrix</h2>
-        <p style="color:#94a3b8;font-size:14px;">Instant visibility into active tasks vs pending backlog for Alfred, Omi, and Me to eliminate delivery bottlenecks.</p>
+        <p style="color:#94a3b8;font-size:14px;">Instant visibility into active tasks vs pending backlog for Dr. Alfred Latigo, Omkar Tillu, and Sahil Kargutkar to eliminate delivery bottlenecks.</p>
       </div>
 
       <!-- High-level Sprint Capacity Summary -->
@@ -219,6 +231,45 @@
       </div>
     </section>
 
+    <!-- VIEW 5: DAILY PROGRESS & STANDUP FEED (LOI SECTION 5) -->
+    <section id="view-standups" class="view-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h2 style="font-size:22px;font-weight:700;margin-bottom:6px;">Daily Progress & Standup Feed (LOI Section 5)</h2>
+          <p style="color:#94a3b8;font-size:14px;">Operational transparency for Dr. Alfred Latigo (Super Admin) tracking work completed, active tasks, and blockers between syncs.</p>
+        </div>
+        <button id="btn-post-standup" class="btn-primary">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Post Today's Standup
+        </button>
+      </div>
+
+      <!-- Standup Metrics Bar -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;">
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);padding:18px;border-radius:10px;">
+          <div style="font-size:12px;color:#94a3b8;text-transform:uppercase;font-weight:600;">Standups Logged Today</div>
+          <div id="standup-count-today" style="font-size:28px;font-weight:800;color:#10b981;margin-top:4px;">2 Active</div>
+        </div>
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);padding:18px;border-radius:10px;">
+          <div style="font-size:12px;color:#94a3b8;text-transform:uppercase;font-weight:600;">Engineering Hours Logged</div>
+          <div id="standup-hours-today" style="font-size:28px;font-weight:800;color:#38bdf8;margin-top:4px;">16.0 hrs</div>
+        </div>
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);padding:18px;border-radius:10px;">
+          <div style="font-size:12px;color:#94a3b8;text-transform:uppercase;font-weight:600;">Blockers / Delivery Risks</div>
+          <div id="standup-blockers-status" style="font-size:28px;font-weight:800;color:#10b981;margin-top:4px;">0 Blockers</div>
+        </div>
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);padding:18px;border-radius:10px;">
+          <div style="font-size:12px;color:#94a3b8;text-transform:uppercase;font-weight:600;">Cross-Timezone Sync</div>
+          <div style="font-size:28px;font-weight:800;color:#38bdf8;margin-top:4px;">CST ↔ IST</div>
+        </div>
+      </div>
+
+      <!-- Standup Timeline Feed -->
+      <div id="standup-feed-container" style="display:flex;flex-direction:column;gap:16px;">
+        <!-- Filled dynamically -->
+      </div>
+    </section>
+
   </main>
 
   <!-- ========================================================================= -->
@@ -238,10 +289,12 @@
     <!-- Channel / DM Selector Pill Tabs -->
     <div style="display:flex;gap:6px;padding:10px 16px;border-bottom:1px solid var(--border-subtle);background:var(--bg-main);overflow-x:auto;">
       <button class="chat-target-btn active" data-target="channel" data-id="engineering" style="font-size:12px;padding:4px 8px;border-radius:4px;background:#0284c7;color:#fff;border:0;cursor:pointer;">#engineering</button>
+      <button class="chat-target-btn" data-target="channel" data-id="crusher-mgmt" style="font-size:12px;padding:4px 8px;border-radius:4px;background:transparent;color:#94a3b8;border:1px solid var(--border-subtle);cursor:pointer;">#crusher-mgmt</button>
+      <button class="chat-target-btn" data-target="channel" data-id="diesel-fuel" style="font-size:12px;padding:4px 8px;border-radius:4px;background:transparent;color:#94a3b8;border:1px solid var(--border-subtle);cursor:pointer;">#diesel-fuel</button>
       <button class="chat-target-btn" data-target="channel" data-id="general" style="font-size:12px;padding:4px 8px;border-radius:4px;background:transparent;color:#94a3b8;border:1px solid var(--border-subtle);cursor:pointer;">#general</button>
-      <button class="chat-target-btn" data-target="dm" data-id="user_alfred" style="font-size:12px;padding:4px 8px;border-radius:4px;background:transparent;color:#94a3b8;border:1px solid var(--border-subtle);cursor:pointer;">@Alfred</button>
+      <button class="chat-target-btn" data-target="dm" data-id="user_alfred" style="font-size:12px;padding:4px 8px;border-radius:4px;background:transparent;color:#94a3b8;border:1px solid var(--border-subtle);cursor:pointer;">@Dr. Alfred</button>
       <button class="chat-target-btn" data-target="dm" data-id="user_omi" style="font-size:12px;padding:4px 8px;border-radius:4px;background:transparent;color:#94a3b8;border:1px solid var(--border-subtle);cursor:pointer;">@Omi</button>
-      <button class="chat-target-btn" data-target="dm" data-id="user_me" style="font-size:12px;padding:4px 8px;border-radius:4px;background:transparent;color:#94a3b8;border:1px solid var(--border-subtle);cursor:pointer;">@Me</button>
+      <button class="chat-target-btn" data-target="dm" data-id="user_me" style="font-size:12px;padding:4px 8px;border-radius:4px;background:transparent;color:#94a3b8;border:1px solid var(--border-subtle);cursor:pointer;">@Sahil</button>
     </div>
 
     <div class="chat-messages-container" id="chat-messages-feed">
@@ -343,15 +396,27 @@
               </select>
             </div>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div class="form-group">
+              <label>Prototype Project</label>
+              <select name="project_id" class="form-select">
+                <option value="crusher_mgmt">Crusher Management System</option>
+                <option value="diesel_fuel">Diesel Bulk Fuel Management</option>
+                <option value="property_tax">Property Registration Tax</option>
+                <option value="archmaster">Archmaster</option>
+                <option value="scalex_core" selected>ScaleX Core Platform</option>
+              </select>
+            </div>
             <div class="form-group">
               <label>Assignee</label>
               <select name="assignee_id" class="form-select" id="form-assignee-select">
-                <option value="user_omi">Omi</option>
-                <option value="user_me" selected>Me (Sahil)</option>
-                <option value="user_alfred">Alfred</option>
+                <option value="user_omi">Omkar Tillu (Omi)</option>
+                <option value="user_me" selected>Sahil Kargutkar</option>
+                <option value="user_alfred">Dr. Alfred Latigo</option>
               </select>
             </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
             <div class="form-group">
               <label>Estimated Hours</label>
               <input type="number" name="estimated_hours" class="form-input" value="8" step="0.5">
@@ -407,10 +472,10 @@
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
             <span style="font-size:12px;font-weight:600;color:#94a3b8;">ASSIGNEE:</span>
-            <select id="detail-assignee-select" class="form-select" style="width:160px;padding:6px 10px;font-size:13px;">
-              <option value="user_alfred">Alfred</option>
-              <option value="user_omi">Omi</option>
-              <option value="user_me">Me (Sahil)</option>
+            <select id="detail-assignee-select" class="form-select" style="width:170px;padding:6px 10px;font-size:13px;">
+              <option value="user_alfred">Dr. Alfred Latigo</option>
+              <option value="user_omi">Omkar Tillu (Omi)</option>
+              <option value="user_me">Sahil Kargutkar</option>
             </select>
           </div>
         </div>
@@ -513,13 +578,15 @@
         </div>
       </form>
     </div>
+  </div>
+
   <!-- 8. Golden Collaboration Hours Overlap Modal -->
   <div id="overlap-modal" class="modal-overlay">
     <div class="modal-box" style="width:720px;">
       <div class="modal-header">
         <div>
           <h3 style="font-size:16px;font-weight:700;">Global Team Timezone Overlap Matrix</h3>
-          <div style="font-size:12px;color:#94a3b8;">Discover the golden cross-timezone collaboration window for Alfred, Omi, and Me</div>
+          <div style="font-size:12px;color:#94a3b8;">Discover the golden cross-timezone collaboration window for Dr. Alfred Latigo (CST), Omkar Tillu (IST), and Sahil Kargutkar (CST)</div>
         </div>
         <button class="close-modal icon-btn" style="width:28px;height:28px;">&times;</button>
       </div>
@@ -587,6 +654,55 @@
         <div class="modal-footer">
           <button type="button" class="close-modal nav-tab-btn">Cancel</button>
           <button type="submit" class="btn-primary">Save Timezone Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 10. Post Daily Standup Modal (LOI Section 5) -->
+  <div id="standup-modal" class="modal-overlay">
+    <div class="modal-box" style="width:580px;">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:16px;font-weight:700;">Post Daily Standup (LOI Section 5)</h3>
+          <div style="font-size:12px;color:#94a3b8;">Log your daily progress for Dr. Alfred Latigo and the engineering team</div>
+        </div>
+        <button class="close-modal icon-btn" style="width:28px;height:28px;">&times;</button>
+      </div>
+      <form id="standup-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Prototype Project *</label>
+            <select name="project" class="form-select" required>
+              <option value="Crusher Management System">Crusher Management System</option>
+              <option value="Diesel Bulk Fuel Management">Diesel Bulk Fuel Management</option>
+              <option value="Property Registration Tax System">Property Registration Tax System</option>
+              <option value="Archmaster">Archmaster</option>
+              <option value="ScaleX Core Platform" selected>ScaleX Core Platform</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>What Did You Complete Today? *</label>
+            <textarea name="completed_today" class="form-textarea" rows="3" required placeholder="Specific modules implemented, tests verified, or PRs submitted..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>What Are You Working On Next? *</label>
+            <textarea name="working_on_next" class="form-textarea" rows="2" required placeholder="Key focus for the upcoming engineering session..."></textarea>
+          </div>
+          <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;">
+            <div class="form-group">
+              <label>Blockers, Impediments or Risks</label>
+              <input type="text" name="blockers_or_risks" class="form-input" value="None" placeholder="e.g. None, or awaiting API credentials...">
+            </div>
+            <div class="form-group">
+              <label>Hours Logged</label>
+              <input type="number" name="hours_logged" class="form-input" value="8" step="0.5" min="0.5" max="24">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="close-modal nav-tab-btn">Cancel</button>
+          <button type="submit" class="btn-primary">Submit Daily Standup</button>
         </div>
       </form>
     </div>

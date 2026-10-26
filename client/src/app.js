@@ -5,19 +5,21 @@
 // App Global State
 const state = {
   users: [],
-  currentUserId: 'user_alfred', // Default to Alfred (Owner) for immediate governance testing
+  currentUserId: 'user_alfred', // Default to Dr. Alfred Latigo (Super Admin)
   roles: [],
   tickets: [],
   workloads: null,
   notifications: [],
   emails: [],
   messages: [],
+  dailyUpdates: [],
   currentView: 'kanban',
   activeChatTarget: { type: 'channel', id: 'engineering' },
   activeTicket: null,
   socket: null,
   filterAssignee: 'all',
   filterPriority: 'all',
+  filterProject: 'all',
   searchQuery: ''
 };
 
@@ -42,6 +44,7 @@ async function initApp() {
   await fetchNotifications();
   await fetchEmails();
   await fetchMessages();
+  await fetchDailyUpdates();
 
   // Connect WebSocket
   initWebSocket();
@@ -165,6 +168,12 @@ function handleWebSocketEvent(data) {
       renderTimezoneStrip();
       if (state.currentView === 'workloads') renderWorkloadsView();
       showToast(`🌍 Timezone settings updated.`);
+      break;
+
+    case 'DAILY_UPDATE_SUBMITTED':
+      state.dailyUpdates.unshift(data.update);
+      if (state.currentView === 'standups') renderStandupsView();
+      showToast(`📝 Daily Standup: ${data.update.user_name} posted progress for ${data.update.project}`);
       break;
   }
 }
@@ -338,9 +347,21 @@ function createTicketCardElement(ticket) {
   const doneSubtasks = subtasks.filter(s => s.completed).length;
   const progressPercent = subtasks.length > 0 ? Math.round((doneSubtasks / subtasks.length) * 100) : 0;
 
+  const projLabels = {
+    'crusher_mgmt': 'Crusher',
+    'diesel_fuel': 'Diesel Fuel',
+    'property_tax': 'Property Tax',
+    'archmaster': 'Archmaster',
+    'scalex_core': 'ScaleX Core'
+  };
+  const projLabel = projLabels[ticket.project_id] || 'ScaleX Core';
+
   card.innerHTML = `
     <div class="ticket-top">
-      <span class="ticket-key">${ticket.id}</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="ticket-key">${ticket.id}</span>
+        <span style="font-size:10px;font-family:'JetBrains Mono',monospace;color:#38bdf8;background:rgba(56,189,248,0.1);padding:1px 6px;border-radius:4px;border:1px solid rgba(56,189,248,0.25);">${projLabel}</span>
+      </div>
       <span class="ticket-priority-tag badge-${ticket.priority}">${ticket.priority}</span>
     </div>
     <div class="ticket-title">${escapeHtml(ticket.title)}</div>
@@ -371,6 +392,7 @@ function createTicketCardElement(ticket) {
 
 function getFilteredTickets() {
   return state.tickets.filter(t => {
+    if (state.filterProject && state.filterProject !== 'all' && t.project_id !== state.filterProject) return false;
     if (state.filterAssignee !== 'all' && t.assignee_id !== state.filterAssignee) return false;
     if (state.filterPriority !== 'all' && t.priority !== state.filterPriority) return false;
     if (state.searchQuery) {
@@ -378,7 +400,8 @@ function getFilteredTickets() {
       const matchTitle = t.title.toLowerCase().includes(q);
       const matchKey = t.id.toLowerCase().includes(q);
       const matchComponent = (t.component || '').toLowerCase().includes(q);
-      if (!matchTitle && !matchKey && !matchComponent) return false;
+      const matchProject = (t.project_id || '').toLowerCase().includes(q);
+      if (!matchTitle && !matchKey && !matchComponent && !matchProject) return false;
     }
     return true;
   });
@@ -1032,12 +1055,48 @@ function setupModals() {
       showToast(`🛡️ Created custom role: ${data.role.name}`);
     }
   });
+
+  // Post Standup Button
+  const btnPostStandup = document.getElementById('btn-post-standup');
+  if (btnPostStandup) {
+    btnPostStandup.addEventListener('click', () => {
+      document.getElementById('standup-modal').classList.add('active');
+    });
+  }
+
+  // Standup Form Submit (LOI Section 5)
+  const standupForm = document.getElementById('standup-form');
+  if (standupForm) {
+    standupForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const payload = Object.fromEntries(formData.entries());
+      const curUser = getCurrentUser();
+      payload.user_id = curUser.id;
+
+      const res = await fetch('/api/daily-updates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById('standup-modal').classList.remove('active');
+        standupForm.reset();
+        showToast('📝 Daily standup posted successfully!');
+        await fetchDailyUpdates();
+        if (state.currentView === 'standups') renderStandupsView();
+      } else {
+        alert(data.error || 'Failed to submit standup.');
+      }
+    });
+  }
 }
 
 function setupNavigation() {
-  document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+  document.querySelectorAll('.nav-tab-btn[data-view]').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.nav-tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.nav-tab-btn[data-view]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       state.currentView = btn.dataset.view;
       renderCurrentView();
@@ -1051,9 +1110,121 @@ function renderCurrentView() {
   if (activePanel) activePanel.classList.add('active');
 
   if (state.currentView === 'kanban') renderKanbanBoard();
+  if (state.currentView === 'standups') renderStandupsView();
   if (state.currentView === 'workloads') renderWorkloadsView();
   if (state.currentView === 'estimates') renderEstimatesView();
   if (state.currentView === 'roles') renderRolesView();
+}
+
+// ==============================================================================
+// 3B. DAILY PROGRESS UPDATES & STANDUP FEED (LOI SECTION 5)
+// ==============================================================================
+async function fetchDailyUpdates() {
+  try {
+    const res = await fetch('/api/daily-updates');
+    const data = await res.json();
+    if (data.success) {
+      state.dailyUpdates = data.updates;
+    }
+  } catch (err) {
+    console.error('Failed to fetch daily updates:', err);
+  }
+}
+
+function renderStandupsView() {
+  const container = document.getElementById('standup-feed-container');
+  if (!container) return;
+
+  const updates = state.dailyUpdates || [];
+  const todayStr = new Date().toISOString().split('T')[0];
+  const todayUpdates = updates.filter(u => (u.update_date || '').startsWith(todayStr));
+  const todayHours = todayUpdates.reduce((sum, u) => sum + (Number(u.hours_logged) || 0), 0);
+  const blockersCount = todayUpdates.filter(u => u.blockers_or_risks && u.blockers_or_risks.toLowerCase() !== 'none').length;
+
+  // Update summary metrics
+  const countEl = document.getElementById('standup-count-today');
+  if (countEl) countEl.innerText = `${todayUpdates.length} Submitted Today`;
+
+  const hoursEl = document.getElementById('standup-hours-today');
+  if (hoursEl) hoursEl.innerText = `${todayHours.toFixed(1)} hrs Logged`;
+
+  const blockerEl = document.getElementById('standup-blockers-status');
+  if (blockerEl) {
+    blockerEl.innerText = blockersCount === 0 ? '0 Blockers' : `${blockersCount} Blockers Flagged`;
+    blockerEl.style.color = blockersCount === 0 ? '#10b981' : '#ef4444';
+  }
+
+  if (updates.length === 0) {
+    container.innerHTML = `
+      <div style="text-align:center;padding:48px 20px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:10px;color:#94a3b8;">
+        <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="margin-bottom:12px;color:#64748b;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <div style="font-size:16px;font-weight:700;color:#f8fafc;margin-bottom:6px;">No daily standup updates yet</div>
+        <div style="font-size:13px;">Click "Post Today's Standup" above to submit your first progress report.</div>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = updates.map(u => {
+    const isToday = (u.update_date || '').startsWith(todayStr);
+    const hasBlocker = u.blockers_or_risks && u.blockers_or_risks.toLowerCase() !== 'none';
+    const dateFormatted = new Date(u.created_at || u.update_date).toLocaleString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+
+    return `
+      <div style="background:var(--bg-card);border:1px solid ${isToday ? 'rgba(2,132,199,0.3)' : 'var(--border-subtle)'};border-radius:10px;padding:20px;box-shadow:0 4px 12px rgba(0,0,0,0.15);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <img src="${u.user_avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80'}" style="width:40px;height:40px;border-radius:50%;border:2px solid #0284c7;">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-weight:700;font-size:15px;color:#f8fafc;">${escapeHtml(u.user_name || 'Team Member')}</span>
+                <span style="font-size:14px;">${u.user_flag || '🌍'}</span>
+                <span style="font-size:11px;color:#94a3b8;font-family:'JetBrains Mono',monospace;">${escapeHtml(u.user_timezone || 'UTC')}</span>
+              </div>
+              <div style="font-size:12px;color:#94a3b8;">${escapeHtml(u.user_title || 'Developer')}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:11px;font-weight:700;background:rgba(2,132,199,0.15);color:#38bdf8;padding:3px 10px;border-radius:999px;border:1px solid rgba(2,132,199,0.3);font-family:'JetBrains Mono',monospace;">
+              ${escapeHtml(u.project)}
+            </span>
+            <span style="font-size:11px;color:#10b981;background:rgba(16,185,129,0.1);padding:3px 8px;border-radius:999px;font-weight:700;font-family:'JetBrains Mono',monospace;">
+              ⏱️ ${Number(u.hours_logged).toFixed(1)}h Logged
+            </span>
+            <span style="font-size:11px;color:#64748b;">${dateFormatted}</span>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;background:var(--bg-main);padding:14px;border-radius:8px;border:1px solid var(--border-subtle);margin-bottom:12px;">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:#10b981;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">
+              ✅ Completed Today
+            </div>
+            <div style="font-size:13px;color:#e2e8f0;line-height:1.5;">${escapeHtml(u.completed_today)}</div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:700;color:#38bdf8;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">
+              🎯 Working On Next
+            </div>
+            <div style="font-size:13px;color:#e2e8f0;line-height:1.5;">${escapeHtml(u.working_on_next)}</div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px;">
+          <span style="font-weight:600;color:#94a3b8;">Blockers / Risks:</span>
+          <span style="color:${hasBlocker ? '#ef4444' : '#10b981'};font-weight:600;background:${hasBlocker ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)'};padding:2px 8px;border-radius:4px;">
+            ${hasBlocker ? '⚠️ ' + escapeHtml(u.blockers_or_risks) : '✓ None (All clear)'}
+          </span>
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 function setupPersonaSwitcher() {
@@ -1076,10 +1247,12 @@ function setupPersonaSwitcher() {
 
       item.innerHTML = `
         <div style="display:flex;align-items:center;gap:12px;">
-          <img src="${u.avatar}" style="width:36px;height:36px;border-radius:50%;">
+          <img src="${u.avatar}" style="width:38px;height:38px;border-radius:50%;">
           <div>
-            <div style="font-weight:700;font-size:14px;">${u.name}</div>
-            <div style="font-size:12px;color:#94a3b8;">${u.title}</div>
+            <div style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;">
+              ${u.name} <span style="font-size:13px;">${u.flag || ''}</span>
+            </div>
+            <div style="font-size:12px;color:#94a3b8;">${u.title} · ${u.city || u.timezone}</div>
           </div>
         </div>
         <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#38bdf8;background:rgba(56,189,248,0.1);padding:3px 8px;border-radius:4px;font-weight:700;">${(u.role_name || u.role_id).toUpperCase()}</span>
@@ -1199,6 +1372,14 @@ function isChatDrawerOpen() {
 }
 
 function setupFilters() {
+  const projSelect = document.getElementById('filter-project');
+  if (projSelect) {
+    projSelect.addEventListener('change', (e) => {
+      state.filterProject = e.target.value;
+      renderKanbanBoard();
+    });
+  }
+
   document.getElementById('filter-assignee').addEventListener('change', (e) => {
     state.filterAssignee = e.target.value;
     renderKanbanBoard();

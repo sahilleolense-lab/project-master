@@ -20,7 +20,8 @@ let memoryStore = {
   tickets: [],
   messages: [],
   notifications: [],
-  email_logs: []
+  email_logs: [],
+  daily_updates: []
 };
 
 // Ensure data directory exists
@@ -28,12 +29,125 @@ if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-// Load JSON store if exists
+// Load JSON store if exists & apply self-healing migrations
 function loadJsonStore() {
   if (fs.existsSync(JSON_DB_FILE)) {
     try {
       const data = JSON.parse(fs.readFileSync(JSON_DB_FILE, 'utf-8'));
       memoryStore = { ...memoryStore, ...data };
+      
+      // Migration / normalization for ScaleX LOI personas and projects
+      if (memoryStore.users && memoryStore.users.length > 0) {
+        memoryStore.users = memoryStore.users.map(u => {
+          if (u.id === 'user_alfred') {
+            return {
+              ...u,
+              name: 'Dr. Alfred Latigo',
+              title: 'Founder & Super Admin',
+              country: 'United States',
+              country_code: 'US',
+              flag: '🇺🇸',
+              timezone: 'America/Chicago',
+              city: 'Chicago, IL (CST)'
+            };
+          }
+          if (u.id === 'user_omi') {
+            return {
+              ...u,
+              name: 'Omkar Tillu (Omi)',
+              title: 'Lead Developer & Core Architect',
+              country: 'India',
+              country_code: 'IN',
+              flag: '🇮🇳',
+              timezone: 'Asia/Kolkata',
+              city: 'Mumbai (IST)'
+            };
+          }
+          if (u.id === 'user_me') {
+            return {
+              ...u,
+              name: 'Sahil Kargutkar',
+              title: 'Full-Stack Developer & QA Lead',
+              country: 'United States',
+              country_code: 'US',
+              flag: '🇺🇸',
+              timezone: 'America/Chicago',
+              city: 'Chicago, IL (CST)'
+            };
+          }
+          return u;
+        });
+      }
+
+      // Ensure tickets have project_id mapped
+      if (memoryStore.tickets && memoryStore.tickets.length > 0) {
+        const projMap = {
+          'MAS-101': 'crusher_mgmt',
+          'MAS-102': 'crusher_mgmt',
+          'MAS-103': 'diesel_fuel',
+          'MAS-104': 'diesel_fuel',
+          'MAS-105': 'property_tax',
+          'MAS-106': 'property_tax',
+          'MAS-107': 'archmaster',
+          'MAS-108': 'scalex_core'
+        };
+        memoryStore.tickets = memoryStore.tickets.map(t => ({
+          ...t,
+          project_id: t.project_id || projMap[t.id] || 'scalex_core'
+        }));
+      }
+
+      // Ensure daily_updates array exists and has seed data if empty
+      if (!memoryStore.daily_updates || memoryStore.daily_updates.length === 0) {
+        memoryStore.daily_updates = [
+          {
+            id: 'update-1',
+            user_id: 'user_omi',
+            project: 'Crusher Management System',
+            completed_today: 'Implemented partition tables for crusher sensor metrics; completed cold cache EXPLAIN ANALYZE benchmarks with sub-4ms response.',
+            working_on_next: 'Connection pool stress testing with PgBouncer and high concurrency replay.',
+            blockers_or_risks: 'None. Telemetry schemas validated against real-world specs.',
+            hours_logged: 8.0,
+            update_date: new Date().toISOString().split('T')[0],
+            created_at: new Date(Date.now() - 7200000).toISOString()
+          },
+          {
+            id: 'update-2',
+            user_id: 'user_me',
+            project: 'Diesel Bulk Fuel Management',
+            completed_today: 'Completed WebSocket real-time event pipeline for ticket moves and fuel sensor updates; wired UI time tracking (+30m, +1h, +2h).',
+            working_on_next: 'Integrating Ultrasonic tank level telemetry widget and automated low-fuel threshold alerts.',
+            blockers_or_risks: 'None. Cross-timezone latency between Chicago and Mumbai verified under 120ms.',
+            hours_logged: 8.0,
+            update_date: new Date().toISOString().split('T')[0],
+            created_at: new Date(Date.now() - 3600000).toISOString()
+          },
+          {
+            id: 'update-3',
+            user_id: 'user_omi',
+            project: 'Property Registration Tax System',
+            completed_today: 'Designed cadastral boundary schema and tax assessment formula multiplier.',
+            working_on_next: 'Automating municipal tax invoice generation and ledger verification.',
+            blockers_or_risks: 'None.',
+            hours_logged: 7.5,
+            update_date: new Date(Date.now() - 86400000).toISOString().split('T')[0],
+            created_at: new Date(Date.now() - 90000000).toISOString()
+          },
+          {
+            id: 'update-4',
+            user_id: 'user_me',
+            project: 'ScaleX Core Platform',
+            completed_today: 'Delivered dynamic RBAC matrix for Dr. Alfred Latigo and live CST/IST Golden Overlap collaboration modal.',
+            working_on_next: 'Daily progress feed integration and transactional email sandbox.',
+            blockers_or_risks: 'None.',
+            hours_logged: 8.5,
+            update_date: new Date(Date.now() - 86400000).toISOString().split('T')[0],
+            created_at: new Date(Date.now() - 86400000).toISOString()
+          }
+        ];
+      }
+
+      saveJsonStore();
     } catch (e) {
       console.warn('[DB] Could not parse existing db.json, using fresh store.');
     }
@@ -111,11 +225,11 @@ function seedMemoryStore() {
         role_id: 'role_owner',
         title: 'System Owner & Head of Architecture',
         status: 'online',
-        country: 'United Kingdom',
-        country_code: 'GB',
-        flag: '🇬🇧',
-        timezone: 'Europe/London',
-        city: 'London',
+        country: 'United States',
+        country_code: 'US',
+        flag: '🇺🇸',
+        timezone: 'America/Chicago',
+        city: 'Austin, TX (CST)',
         work_start: 9,
         work_end: 18,
         created_at: new Date().toISOString()
@@ -128,28 +242,28 @@ function seedMemoryStore() {
         role_id: 'role_developer',
         title: 'Senior Core Systems Engineer',
         status: 'online',
-        country: 'Japan',
-        country_code: 'JP',
-        flag: '🇯🇵',
-        timezone: 'Asia/Tokyo',
-        city: 'Tokyo',
+        country: 'India',
+        country_code: 'IN',
+        flag: '🇮🇳',
+        timezone: 'Asia/Kolkata',
+        city: 'Bangalore (IST)',
         work_start: 9,
         work_end: 18,
         created_at: new Date().toISOString()
       },
       {
         id: 'user_me',
-        name: 'Me (Sahil)',
+        name: 'Sahil',
         email: 'sahil@scalex.io',
         avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=256&q=80',
         role_id: 'role_developer',
         title: 'Full-Stack Lead Developer',
         status: 'online',
-        country: 'India',
-        country_code: 'IN',
-        flag: '🇮🇳',
-        timezone: 'Asia/Kolkata',
-        city: 'Mumbai / Bangalore',
+        country: 'United States',
+        country_code: 'US',
+        flag: '🇺🇸',
+        timezone: 'America/Chicago',
+        city: 'Chicago, IL (CST)',
         work_start: 9,
         work_end: 18,
         created_at: new Date().toISOString()
@@ -226,7 +340,7 @@ function seedMemoryStore() {
       {
         id: 'MAS-104',
         title: 'Developer Workload Matrix & Pending Items Tracker',
-        description: 'Deliver real-time visibility into active vs pending workloads per team member (Alfred, Omi, Me) with capacity bars and bottleneck alerts.',
+        description: 'Deliver real-time visibility into active vs pending workloads per team member (Alfred, Omi, Sahil) with capacity bars and bottleneck alerts.',
         status: 'todo',
         priority: 'high',
         component: 'frontend',
@@ -349,7 +463,7 @@ function seedMemoryStore() {
         sender_id: 'user_omi',
         recipient_id: null,
         ticket_id: null,
-        content: '@Alfred @Me I am optimizing the PostgreSQL query planner on MAS-101. Estimated completion by tomorrow morning.',
+        content: '@Alfred @Sahil I am optimizing the PostgreSQL query planner on MAS-101. Estimated completion by tomorrow morning.',
         created_at: new Date(Date.now() - 5400000).toISOString()
       },
       {
@@ -397,7 +511,7 @@ function seedMemoryStore() {
         user_id: 'user_omi',
         type: 'mention',
         title: 'Mentioned in #engineering',
-        message: 'Alfred: "@Alfred @Me I am optimizing the PostgreSQL query planner on MAS-101"',
+        message: 'Alfred: "@Alfred @Sahil I am optimizing the PostgreSQL query planner on MAS-101"',
         ticket_id: 'MAS-101',
         is_read: false,
         created_at: new Date(Date.now() - 5400000).toISOString()
@@ -407,7 +521,7 @@ function seedMemoryStore() {
         user_id: 'user_alfred',
         type: 'status_change',
         title: 'MAS-103 In Review',
-        message: 'Me moved MAS-103 "Dynamic RBAC Matrix" to In Review',
+        message: 'Sahil moved MAS-103 "Dynamic RBAC Matrix" to In Review',
         ticket_id: 'MAS-103',
         is_read: true,
         created_at: new Date(Date.now() - 10800000).toISOString()
@@ -418,7 +532,7 @@ function seedMemoryStore() {
       {
         id: 'email-1',
         recipient_email: 'sahil@scalex.io',
-        recipient_name: 'Me (Sahil)',
+        recipient_name: 'Sahil',
         subject: '[ScaleX Project Master] You were assigned to MAS-102',
         html_content: '<div style="font-family:sans-serif;max-width:600px;margin:auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px;background:#ffffff"><h2 style="color:#0284c7;margin-top:0">ScaleX Project Master</h2><p>Hi <b>Sahil</b>,</p><p>Alfred has assigned you to ticket <b>MAS-102: Deploy Low-Latency WebSocket Event Multiplexer</b>.</p><div style="background:#f8fafc;padding:12px 16px;border-radius:8px;margin:16px 0"><b>Priority:</b> HIGH<br><b>Estimated Hours:</b> 12.0h<br><b>Target Due Date:</b> 2026-10-28</div><p><a href="#ticket/MAS-102" style="display:inline-block;background:#0284c7;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">View Ticket in Real-Time →</a></p><hr style="border:none;border-top:1px solid #f1f5f9;margin:20px 0"><p style="font-size:12px;color:#94a3b8">ScaleX.io Internal Engineering Ops Matrix · Automated Notification</p></div>',
         trigger_event: 'assignment',
@@ -598,6 +712,27 @@ export async function query(text, params = []) {
       rows.sort((a, b) => new Date(b.sent_at) - new Date(a.sent_at));
       return { rows, rowCount: rows.length };
     }
+
+    // Daily Updates (LOI Section 5: Standup & Daily Progress Feed)
+    if (lowerSql.includes('from daily_updates')) {
+      let rows = (memoryStore.daily_updates || []).map(d => {
+        const user = memoryStore.users.find(u => u.id === d.user_id) || null;
+        return {
+          ...d,
+          user_name: user ? user.name : 'Team Member',
+          user_avatar: user ? user.avatar : null,
+          user_title: user ? user.title : null,
+          user_flag: user ? user.flag : '🌍',
+          user_timezone: user ? user.timezone : 'UTC'
+        };
+      });
+
+      if (lowerSql.includes('where user_id =') && params.length > 0) {
+        rows = rows.filter(d => d.user_id === params[0]);
+      }
+      rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      return { rows, rowCount: rows.length };
+    }
   }
 
   // 2. INSERT queries
@@ -609,6 +744,14 @@ export async function query(text, params = []) {
     memoryStore.tickets.unshift(newTicket);
     saveJsonStore();
     return { rows: [newTicket], rowCount: 1 };
+  }
+
+  if (lowerSql.startsWith('insert into daily_updates')) {
+    const newUpdate = { ...params[0] };
+    if (!memoryStore.daily_updates) memoryStore.daily_updates = [];
+    memoryStore.daily_updates.unshift(newUpdate);
+    saveJsonStore();
+    return { rows: [newUpdate], rowCount: 1 };
   }
 
   if (lowerSql.startsWith('insert into roles')) {
@@ -719,6 +862,7 @@ export function getDatabaseStatus() {
     totalTickets: memoryStore.tickets.length,
     totalUsers: memoryStore.users.length,
     totalRoles: memoryStore.roles.length,
-    totalMessages: memoryStore.messages.length
+    totalMessages: memoryStore.messages.length,
+    totalDailyUpdates: (memoryStore.daily_updates || []).length
   };
 }

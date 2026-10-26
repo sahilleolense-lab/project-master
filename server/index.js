@@ -16,6 +16,7 @@ import ticketsRoutes from './routes/tickets.js';
 import workloadsRoutes from './routes/workloads.js';
 import messagesRoutes from './routes/messages.js';
 import notificationsRoutes from './routes/notifications.js';
+import dailyUpdatesRoutes from './routes/dailyUpdates.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -34,6 +35,7 @@ app.use('/api/tickets', ticketsRoutes);
 app.use('/api/workloads', workloadsRoutes);
 app.use('/api/messages', messagesRoutes);
 app.use('/api/notifications', notificationsRoutes);
+app.use('/api/daily-updates', dailyUpdatesRoutes);
 
 // Health & System Telemetry
 app.get('/api/health', (req, res) => {
@@ -74,7 +76,7 @@ async function bootstrap() {
       console.log(`⚡ PROJECT MASTER // ScaleX.io is live and operational!`);
       console.log(`🌐 Web UI:         http://localhost:${PORT}`);
       console.log(`📡 WebSocket API:  ws://localhost:${PORT}`);
-      console.log(`🛡️ Roles Config:   Alfred (Owner), Omi (Dev), Me (Dev)`);
+      console.log(`🛡️ Team Config:    Dr. Alfred Latigo (Owner), Omkar Tillu (Lead Dev), Sahil Kargutkar (Full-Stack & QA)`);
       console.log(`================================================================`);
     });
   } catch (err) {
