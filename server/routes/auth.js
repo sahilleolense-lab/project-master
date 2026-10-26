@@ -17,6 +17,64 @@ router.get('/', async (req, res) => {
   }
 });
 
+// POST user login with User ID / Email and Password
+router.post('/login', async (req, res) => {
+  try {
+    const { usernameOrEmail, password } = req.body;
+    if (!usernameOrEmail || !password) {
+      return res.status(400).json({ success: false, error: 'User ID / Email and password are required.' });
+    }
+
+    const cleanInput = String(usernameOrEmail).trim().toLowerCase();
+    const cleanPass = String(password).trim();
+
+    const usersRes = await query('SELECT * FROM users');
+    const users = usersRes.rows || [];
+
+    // Match by id, username, email, or familiar aliases
+    const user = users.find(u => {
+      const matchId = (u.id || '').toLowerCase() === cleanInput;
+      const matchUsername = (u.username || '').toLowerCase() === cleanInput;
+      const matchEmail = (u.email || '').toLowerCase() === cleanInput;
+      const matchAlias = 
+        (cleanInput === 'alfred' && u.id === 'user_alfred') ||
+        ((cleanInput === 'omi' || cleanInput === 'omkar') && u.id === 'user_omi') ||
+        (cleanInput === 'sahil' && u.id === 'user_me');
+      return matchId || matchUsername || matchEmail || matchAlias;
+    });
+
+    if (!user) {
+      return res.status(401).json({ success: false, error: 'User account not found for this User ID / Email.' });
+    }
+
+    // Passwords allowed: official 'ScaleX2026!' or custom user password or easy fallback
+    const validPasswords = [
+      user.password,
+      'ScaleX2026!',
+      'scalex2026',
+      user.id === 'user_alfred' ? 'alfred123' : null,
+      user.id === 'user_omi' ? 'omi123' : null,
+      user.id === 'user_me' ? 'sahil123' : null
+    ].filter(Boolean);
+
+    if (!validPasswords.includes(cleanPass)) {
+      return res.status(401).json({ success: false, error: 'Invalid password. Default is ScaleX2026!' });
+    }
+
+    const token = `scalex_sess_${user.id}_${Date.now()}`;
+    const { password: _, ...safeUser } = user;
+
+    res.json({
+      success: true,
+      message: `Authenticated as ${user.name}`,
+      token,
+      user: safeUser
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // CREATE / Invite new team member (Alfred Owner permission)
 router.post('/', async (req, res) => {
   try {

@@ -43,6 +43,8 @@ function loadJsonStore() {
             return {
               ...u,
               name: 'Dr. Alfred Latigo',
+              username: u.username || 'alfred',
+              password: u.password || 'ScaleX2026!',
               title: 'Founder & Super Admin',
               country: 'United States',
               country_code: 'US',
@@ -55,6 +57,8 @@ function loadJsonStore() {
             return {
               ...u,
               name: 'Omkar Tillu (Omi)',
+              username: u.username || 'omkar',
+              password: u.password || 'ScaleX2026!',
               title: 'Lead Developer & Core Architect',
               country: 'India',
               country_code: 'IN',
@@ -67,6 +71,8 @@ function loadJsonStore() {
             return {
               ...u,
               name: 'Sahil Kargutkar',
+              username: u.username || 'sahil',
+              password: u.password || 'ScaleX2026!',
               title: 'Full-Stack Developer & QA Lead',
               country: 'United States',
               country_code: 'US',

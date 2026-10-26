@@ -83,40 +83,101 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
+  text-decoration: none;
 }
 
-.brand-logo-icon {
-  width: 32px;
-  height: 32px;
-  background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
-  border-radius: 8px;
+.scalex-logo-wrapper {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
-  color: #fff;
-  font-size: 16px;
-  box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+  transition: transform 0.2s ease;
 }
 
-.brand-text h1 {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+.scalex-logo-wrapper:hover {
+  transform: scale(1.05);
+}
+
+.scalex-svg-icon {
+  display: block;
+}
+
+.brand-identity-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.scalex-main-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  line-height: 1.1;
+  gap: 2px;
 }
 
-.brand-text span.org-tag {
-  font-size: 11px;
-  background: rgba(2, 132, 199, 0.15);
-  color: var(--accent-cyan);
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-family: 'JetBrains Mono', monospace;
+.scalex-title-scale {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.scalex-title-x {
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #00d2ff 0%, #155eef 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+  filter: drop-shadow(0 0 8px rgba(0, 210, 255, 0.4));
+}
+
+.scalex-title-domain {
+  font-size: 14px;
   font-weight: 600;
+  color: #7dd3fc;
+  letter-spacing: -0.02em;
+  opacity: 0.9;
+}
+
+.scalex-labs-tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  padding: 1px 5px;
+  border-radius: 3px;
+  margin-left: 6px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Visibly smaller, secondary Project Master subtitle */
+.project-master-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
+}
+
+.project-master-subtitle .pm-text {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.project-master-subtitle .pm-badge {
+  font-size: 8px;
+  font-weight: 600;
+  color: #64748b;
+  font-family: 'JetBrains Mono', monospace;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 1px 4px;
+  border-radius: 2px;
 }
 
 /* Navigation Tabs */
@@ -811,4 +872,249 @@ body {
 .slot-wake { background: rgba(245, 158, 11, 0.25); color: #fbbf24; }
 .slot-work { background: rgba(16, 185, 129, 0.45); color: #34d399; font-weight: 700; }
 .slot-overlap { background: #0284c7; box-shadow: 0 0 8px rgba(2, 132, 199, 0.8); color: #fff; font-weight: 800; }
+
+/* ==============================================================================
+   SCALEX DAILY OPERATIONS HUB BAR
+   ============================================================================== */
+.operations-hub-bar {
+  background: #0a0f1d;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  overflow-x: auto;
+  z-index: 25;
+}
+
+.hub-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.hub-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00d2ff;
+  box-shadow: 0 0 8px #00d2ff;
+  animation: pulseGlow 2s infinite;
+}
+
+@keyframes pulseGlow {
+  0% { transform: scale(0.95); opacity: 0.7; }
+  50% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(0.95); opacity: 0.7; }
+}
+
+.hub-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f1f5f9;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.hub-subtitle {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.hub-pill-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.hub-pill {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.hub-pill:hover {
+  background: rgba(56, 189, 248, 0.1);
+  color: #f1f5f9;
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.hub-pill.active {
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+  border-color: #0284c7;
+  font-weight: 700;
+}
+
+.pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.hub-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* ==============================================================================
+   SCALEX ENTERPRISE AUTHENTICATION & LOGIN MODAL
+   ============================================================================== */
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 7, 13, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.login-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.login-modal-box {
+  width: 100%;
+  max-width: 480px;
+  background: #0d1424;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 20px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 40px rgba(2, 132, 199, 0.2);
+  overflow: hidden;
+  animation: modalPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalPop {
+  0% { transform: scale(0.94); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.login-header-banner {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.2) 0%, rgba(11, 19, 41, 0.95) 100%);
+  padding: 28px 28px 20px 28px;
+  text-align: center;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+  position: relative;
+}
+
+.login-logo-glow {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px auto;
+  background: #090e1a;
+  border-radius: 16px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 25px rgba(0, 210, 255, 0.35);
+}
+
+.login-form-body {
+  padding: 24px 28px;
+}
+
+.login-error-alert {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+  font-size: 13px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 18px;
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.persona-quick-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.persona-quick-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.persona-quick-card:hover {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.4);
+  transform: translateY(-1px);
+}
+
+.persona-quick-card.selected {
+  background: rgba(2, 132, 199, 0.2);
+  border-color: #0284c7;
+}
+
+.persona-qc-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.persona-qc-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(56, 189, 248, 0.3);
+}
+
+.persona-qc-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f1f5f9;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.persona-qc-sub {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.persona-qc-badge {
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
 

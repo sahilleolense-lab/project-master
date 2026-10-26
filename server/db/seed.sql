@@ -11,11 +11,11 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Users: Dr. Alfred Latigo (CST), Omkar Tillu (IST), Sahil Kargutkar (CST)
-INSERT INTO users (id, name, email, avatar, role_id, title, status, country, country_code, flag, timezone, city, work_start, work_end)
+INSERT INTO users (id, username, password, name, email, avatar, role_id, title, status, country, country_code, flag, timezone, city, work_start, work_end)
 VALUES
-('user_alfred', 'Dr. Alfred Latigo', 'alfred@scalex.io', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80', 'role_owner', 'Founder & Super Admin', 'online', 'United States', 'US', '🇺🇸', 'America/Chicago', 'Chicago, IL (CST)', 9, 18),
-('user_omi', 'Omkar Tillu (Omi)', 'omi@scalex.io', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80', 'role_developer', 'Lead Developer & Core Architect', 'online', 'India', 'IN', '🇮🇳', 'Asia/Kolkata', 'Mumbai (IST)', 9, 18),
-('user_me', 'Sahil Kargutkar', 'sahil@scalex.io', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=256&q=80', 'role_developer', 'Full-Stack Developer & QA Lead', 'online', 'United States', 'US', '🇺🇸', 'America/Chicago', 'Chicago, IL (CST)', 9, 18)
+('user_alfred', 'alfred', 'ScaleX2026!', 'Dr. Alfred Latigo', 'alfred@scalex.io', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80', 'role_owner', 'Founder & Super Admin', 'online', 'United States', 'US', '🇺🇸', 'America/Chicago', 'Chicago, IL (CST)', 9, 18),
+('user_omi', 'omkar', 'ScaleX2026!', 'Omkar Tillu (Omi)', 'omi@scalex.io', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80', 'role_developer', 'Lead Developer & Core Architect', 'online', 'India', 'IN', '🇮🇳', 'Asia/Kolkata', 'Mumbai (IST)', 9, 18),
+('user_me', 'sahil', 'ScaleX2026!', 'Sahil Kargutkar', 'sahil@scalex.io', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=256&q=80', 'role_developer', 'Full-Stack Developer & QA Lead', 'online', 'United States', 'US', '🇺🇸', 'America/Chicago', 'Chicago, IL (CST)', 9, 18)
 ON CONFLICT (id) DO NOTHING;
 
 -- Tickets: High-impact engineering tickets across ScaleX Labs Prototypes

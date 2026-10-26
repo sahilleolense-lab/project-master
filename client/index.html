@@ -11,10 +11,37 @@
 
   <!-- Top Navigation Header -->
   <header class="app-header">
-    <div class="brand-badge">
-      <div class="brand-logo-icon">M</div>
-      <div class="brand-text">
-        <h1>Project Master <span class="org-tag">scalex.io</span></h1>
+    <div class="brand-badge" id="brand-home-link" style="cursor:pointer;" title="ScaleX Labs · Project Master Engineering Matrix">
+      <div class="scalex-logo-wrapper">
+        <svg class="scalex-svg-icon" width="34" height="34" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="scalex-grad-1" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#00d2ff"/>
+              <stop offset="100%" stop-color="#155eef"/>
+            </linearGradient>
+            <linearGradient id="scalex-grad-2" x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#0284c7"/>
+            </linearGradient>
+            <filter id="scalex-glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="3" result="blur"/>
+              <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+            </filter>
+          </defs>
+          <rect width="100" height="100" rx="22" fill="#0b1329" stroke="rgba(56,189,248,0.3)" stroke-width="2.5"/>
+          <path d="M24 24 L44 50 L24 76 H38 L50 60 L62 76 H76 L56 50 L76 24 H62 L50 40 L38 24 Z" fill="url(#scalex-grad-1)" filter="url(#scalex-glow)"/>
+          <path d="M42 50 L58 50 L50 40 Z" fill="#38bdf8" opacity="0.85"/>
+        </svg>
+      </div>
+      <div class="brand-identity-stack">
+        <div class="scalex-main-brand">
+          <span class="scalex-title-scale">Scale</span><span class="scalex-title-x">X</span><span class="scalex-title-domain">.io</span>
+          <span class="scalex-labs-tag">LABS</span>
+        </div>
+        <div class="project-master-subtitle">
+          <span class="pm-text">Project Master</span>
+          <span class="pm-badge">v2.4 Enterprise</span>
+        </div>
       </div>
     </div>
 
@@ -78,6 +105,12 @@
         <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:#94a3b8;margin-left:4px;"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
 
+      <!-- Sign Out Button -->
+      <button id="logout-btn" class="nav-tab-btn" style="border:1px solid rgba(239,68,68,0.25);padding:6px 11px;font-size:12px;color:#f87171;background:rgba(239,68,68,0.06);" title="Sign Out of Session">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign Out
+      </button>
+
       <!-- Quick Action: Create Ticket -->
       <button id="create-ticket-btn" class="btn-primary">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -99,6 +132,43 @@
       <button id="btn-edit-timezone" class="nav-tab-btn" style="border:1px solid var(--border-subtle);font-size:12px;padding:5px 10px;" title="Update My Country & Timezone">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
         My Timezone
+      </button>
+    </div>
+  </section>
+
+  <!-- ScaleX Daily Operations Hub Bar (LOI §4 Prototype Workstreams & §5 Daily Deliverables) -->
+  <section class="operations-hub-bar" id="operations-hub-bar">
+    <div class="hub-label">
+      <span class="hub-pulse"></span>
+      <span class="hub-title">DAILY OPERATIONS</span>
+      <span class="hub-subtitle">ScaleX Labs Prototypes</span>
+    </div>
+    <div class="hub-pill-filters" id="hub-prototype-filters">
+      <button class="hub-pill active" data-project="all">All Prototypes (8)</button>
+      <button class="hub-pill" data-project="crusher_mgmt">
+        <span class="pill-dot" style="background:#ef4444;"></span> Crusher Mgmt
+      </button>
+      <button class="hub-pill" data-project="diesel_fuel">
+        <span class="pill-dot" style="background:#f59e0b;"></span> Bulk Fuel
+      </button>
+      <button class="hub-pill" data-project="property_tax">
+        <span class="pill-dot" style="background:#10b981;"></span> Property & Tax
+      </button>
+      <button class="hub-pill" data-project="archmaster">
+        <span class="pill-dot" style="background:#38bdf8;"></span> Archmaster
+      </button>
+      <button class="hub-pill" data-project="scalex_core">
+        <span class="pill-dot" style="background:#a855f7;"></span> ScaleX Core
+      </button>
+    </div>
+    <div class="hub-quick-actions">
+      <button id="hub-standup-btn" class="btn-primary" style="padding:5px 12px;font-size:12px;background:#10b981;border-color:#059669;" title="Post your daily accomplishments and tomorrow's focus">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        Post Standup
+      </button>
+      <button id="hub-im-btn" class="nav-tab-btn" style="border:1px solid var(--border-subtle);padding:5px 10px;font-size:12px;" title="Open Team Real-Time Messaging">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Team Chat
       </button>
     </div>
   </section>
@@ -705,6 +775,104 @@
           <button type="submit" class="btn-primary">Submit Daily Standup</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 11. ScaleX Enterprise Authentication & Login Modal -->
+  <div id="login-overlay" class="login-overlay">
+    <div class="login-modal-box">
+      <div class="login-header-banner">
+        <div class="login-logo-glow">
+          <svg width="44" height="44" viewBox="0 0 100 100" fill="none">
+            <defs>
+              <linearGradient id="login-grad-x" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00d2ff"/>
+                <stop offset="100%" stop-color="#155eef"/>
+              </linearGradient>
+            </defs>
+            <rect width="100" height="100" rx="22" fill="#0b1329" stroke="rgba(56,189,248,0.3)" stroke-width="2"/>
+            <path d="M24 24 L44 50 L24 76 H38 L50 60 L62 76 H76 L56 50 L76 24 H62 L50 40 L38 24 Z" fill="url(#login-grad-x)"/>
+          </svg>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:3px;margin-bottom:4px;">
+          <span style="font-size:22px;font-weight:800;color:#fff;">Scale</span>
+          <span style="font-size:24px;font-weight:900;background:linear-gradient(135deg, #00d2ff, #155eef);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">X</span>
+          <span style="font-size:16px;font-weight:600;color:#7dd3fc;">.io</span>
+          <span style="font-size:9px;font-weight:700;color:#38bdf8;background:rgba(56,189,248,0.15);padding:1px 6px;border-radius:3px;margin-left:4px;">LABS</span>
+        </div>
+        <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;color:#94a3b8;text-transform:uppercase;">Project Master · Secure Access Gateway</div>
+      </div>
+
+      <div class="login-form-body">
+        <div id="login-error-alert" class="login-error-alert">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="login-error-text">Invalid User ID or Password.</span>
+        </div>
+
+        <form id="scalex-login-form">
+          <div class="form-group" style="margin-bottom:14px;">
+            <label style="font-size:12px;font-weight:600;color:#cbd5e1;display:flex;justify-content:space-between;">
+              <span>User ID or Email</span>
+              <span style="color:#64748b;font-size:11px;">e.g. alfred, omkar, sahil</span>
+            </label>
+            <input type="text" id="login-username-input" class="form-input" required placeholder="Enter User ID or work email" autocomplete="username">
+          </div>
+
+          <div class="form-group" style="margin-bottom:18px;">
+            <label style="font-size:12px;font-weight:600;color:#cbd5e1;display:flex;justify-content:space-between;">
+              <span>Password</span>
+              <span style="color:#64748b;font-size:11px;">ScaleX2026!</span>
+            </label>
+            <input type="password" id="login-password-input" class="form-input" required placeholder="••••••••••••" autocomplete="current-password">
+          </div>
+
+          <button type="submit" id="btn-login-submit" class="btn-primary" style="width:100%;padding:10px;justify-content:center;font-size:14px;font-weight:700;">
+            Sign In to ScaleX Labs
+          </button>
+        </form>
+
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.06);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <span style="font-size:11px;font-weight:700;color:#94a3b8;letter-spacing:0.04em;text-transform:uppercase;">Quick Demo Switcher</span>
+            <span style="font-size:10px;color:#64748b;">1-Click Auto Fill</span>
+          </div>
+
+          <div class="persona-quick-grid">
+            <div class="persona-quick-card" data-uid="alfred" data-pass="ScaleX2026!">
+              <div class="persona-qc-left">
+                <img class="persona-qc-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80">
+                <div>
+                  <div class="persona-qc-name">Dr. Alfred Latigo <span>🇺🇸</span></div>
+                  <div class="persona-qc-sub">Founder & Super Admin · CST</div>
+                </div>
+              </div>
+              <span class="persona-qc-badge" style="background:rgba(2,132,199,0.15);color:#38bdf8;">alfred</span>
+            </div>
+
+            <div class="persona-quick-card" data-uid="omkar" data-pass="ScaleX2026!">
+              <div class="persona-qc-left">
+                <img class="persona-qc-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80">
+                <div>
+                  <div class="persona-qc-name">Omkar Tillu (Omi) <span>🇮🇳</span></div>
+                  <div class="persona-qc-sub">Lead Developer & Architect · IST</div>
+                </div>
+              </div>
+              <span class="persona-qc-badge" style="background:rgba(16,185,129,0.15);color:#34d399;">omkar</span>
+            </div>
+
+            <div class="persona-quick-card" data-uid="sahil" data-pass="ScaleX2026!">
+              <div class="persona-qc-left">
+                <img class="persona-qc-avatar" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=256&q=80">
+                <div>
+                  <div class="persona-qc-name">Sahil Kargutkar <span>🇺🇸</span></div>
+                  <div class="persona-qc-sub">Full-Stack & QA Lead · CST</div>
+                </div>
+              </div>
+              <span class="persona-qc-badge" style="background:rgba(168,85,247,0.15);color:#c084fc;">sahil</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

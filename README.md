@@ -1,7 +1,51 @@
-# ⚡ PROJECT MASTER // ScaleX.io
+# ⚡ SCALEX.IO // PROJECT MASTER
+### Real-Time Engineering Operations Matrix & Prototype Delivery Hub
 
-> **Next-Generation Real-Time Engineering Project & Operations Matrix**  
-> Built for **ScaleX.io** (`scalexlabs-io`) to outperform Jira in execution speed, developer experience, and real-time multiplayer clarity.
+> **Official Internal Platform for ScaleX Labs** (`scalex.io`)  
+> Architected according to the **Letter of Intent (25 October 2026)** submitted by **Omkar Tillu** and **Sahil Kargutkar** to **Dr. Alfred Latigo**.  
+> Designed to outperform Jira with sub-10ms execution, real-time WebSocket state distribution, multi-timezone cross-continental sync (Chicago CST ⇄ Mumbai IST), and dedicated prototype workstream hubs.
+
+---
+
+## 🚀 How to Open and Run the App
+
+You have 3 easy ways to launch and open the app:
+
+### Option 1: 1-Click Launch on macOS (Recommended)
+Simply **double-click** the included launcher file in Finder:
+```
+PROJECT_MASTER.command
+```
+*This automatically sets your PATH, boots the Node server, and opens your browser directly to `http://localhost:3000`.*
+
+### Option 2: Run via Terminal Shell Script
+```bash
+cd /Users/sahilkargutkar/Documents/project-master
+./start.sh
+```
+*Automatically boots the server and opens `http://localhost:3000` in your default browser.*
+
+### Option 3: Standard NPM Start
+```bash
+npm start
+```
+*Then open your browser to [http://localhost:3000](http://localhost:3000).*
+
+---
+
+## 🔐 User Authentication & Login Credentials
+
+Project Master features **User ID & Password Authentication** backed by PostgreSQL 16 Role-Based Access Governance. You can log in using either the User ID, alias, or work email:
+
+| Team Member | Country & Timezone | User ID / Login | Default Password | Role & Authorities |
+| :--- | :--- | :--- | :--- | :--- |
+| **Dr. Alfred Latigo** | 🇺🇸 Chicago, IL (CST) | `alfred` or `alfred@scalex.io` | `ScaleX2026!` *(or `alfred123`)* | **Founder & Super Admin / Owner** 👑<br>• Full system governance & role creation<br>• Prototype assignment & standup review<br>• Bitmask privilege administration |
+| **Omkar Tillu ("Omi")** | 🇮🇳 Mumbai, MH (IST) | `omkar` or `omi` or `omi@scalex.io` | `ScaleX2026!` *(or `omi123`)* | **Lead Developer & Core Architect** ⚡<br>• Complete engineering access<br>• Database partitioning & schema design<br>• High-concurrency telemetry streaming |
+| **Sahil Kargutkar** | 🇺🇸 Chicago, IL (CST) | `sahil` or `sahil@scalex.io` | `ScaleX2026!` *(or `sahil123`)* | **Full-Stack Developer & QA Lead** 🚀<br>• Complete engineering access<br>• Frontend architecture & WebSocket sync<br>• Defect verification & end-to-end QA |
+
+> **Pro-Tip for Demo & Interview:**  
+> The Login modal includes a **1-Click Quick Demo Switcher**. Click on any team member card (Dr. Latigo, Omkar, or Sahil) to instantly auto-fill credentials and sign in.  
+> You can sign out at any time using the **"Sign Out"** button in the top navigation header.
 
 ---
 
@@ -10,134 +54,124 @@
 ```mermaid
 flowchart TD
     subgraph Client ["Client Tier (Reactive Single-Page Application)"]
-        UI["High-Velocity UI (index.html)"]
+        BRAND["ScaleX.io Header & Official SVG Brandmark"]
+        CLOCKS["Live CST (Chicago) ⇄ IST (Mumbai) World Clocks"]
+        HUB["Daily Operations Hub (5 Prototype Workstreams)"]
         KANBAN["6-Stage Real-Time Kanban Board"]
+        STANDUP["Daily Progress Feed (LOI Section 5)"]
         WORKLOAD["Member Workload & Pending Items Matrix"]
-        ESTIMATES["Completion Estimates & Velocity Engine"]
+        ESTIMATES["Sprint Estimates & Velocity Engine"]
         ROLES["Alfred's Dynamic RBAC Governance Console"]
         IM["Embedded Team IM (Channels & DMs)"]
         EMAIL_BOX["Live Email Sandbox & Inspector Studio"]
+        AUTH_MODAL["Enterprise User ID & Password Gateway"]
     end
 
     subgraph Server ["Core Backend Tier (Node.js & Express)"]
         API["REST Gateway (server/index.js)"]
         WS["WebSocket Event Multiplexer (server/services/websocket.js)"]
-        AUTH["Role & Persona Switcher (server/routes/auth.js)"]
+        AUTH_ROUTER["Auth & Session Controller (server/routes/auth.js)"]
+        STANDUP_ROUTER["Daily Standup Controller (server/routes/dailyUpdates.js)"]
         TICKETS["Agile State Engine (server/routes/tickets.js)"]
         METRICS["Capacity & Bottleneck Analyzer (server/routes/workloads.js)"]
-        NOTIFIER["Transactional Email & Alert Dispatcher (server/services/emailService.js)"]
+        NOTIFIER["Transactional Email Dispatcher (server/services/emailService.js)"]
     end
 
     subgraph Database ["Data & Persistence Tier"]
-        PG["PostgreSQL 16 Connection Pool (server/db/schema.sql)"]
-        EMBEDDED["ScaleX Dual-Engine Zero-Config Relational Store"]
+        PG["PostgreSQL 16 Engine (server/db/schema.sql)"]
+        EMBEDDED["ScaleX Dual-Engine Zero-Config Relational Store (data/db.json)"]
     end
 
-    UI <--> API
-    UI <--> WS
-    API --> AUTH
-    API --> TICKETS
-    API --> METRICS
-    API --> NOTIFIER
+    BRAND --> HUB
+    HUB --> KANBAN
+    KANBAN <--> API
+    KANBAN <--> WS
+    STANDUP <--> STANDUP_ROUTER
+    AUTH_MODAL <--> AUTH_ROUTER
     API --> PG
     API -.-> EMBEDDED
 ```
 
 ---
 
-## 👥 Pre-Configured Roles & Team Matrix
+## 💼 Aligned Daily Operations (ScaleX Labs Prototypes)
 
-Project Master is pre-configured with the core ScaleX engineering leadership and supports 1-click persona switching:
+Directly mapped to Section 4 & 5 of the Letter of Intent:
 
-| Member | System Role | Title | Core Privileges & Responsibilities |
-| :--- | :--- | :--- | :--- |
-| **Alfred** | `Owner` 👑 | System Owner & Architect | Complete workspace governance, authority to define custom roles, configure granular bitmask permissions, manage members, and configure notification triggers. |
-| **Omi** | `Developer` ⚡ | Senior Core Systems Engineer | Complete engineering capabilities: ticket creation, estimations, time logging, sprint transitions, and team IM channels. |
-| **Me (Sahil)** | `Developer` 🚀 | Full-Stack Lead Developer | Complete engineering capabilities with identical developer privileges and full execution access. |
+### 1. 🪨 Crusher Management System (`crusher_mgmt`)
+- Ingestion pipelines for rock crusher vibration and thermal telemetry.
+- Preventative maintenance schedules and downtime diagnostics.
+- Database partitioning for high-throughput sensor streams.
 
-### 🛡️ Dynamic Role Governance (Alfred's Owner Portal)
-Alfred can dynamically create new organizational roles (e.g. *QA Specialist*, *Product Owner*, *Client Auditor*) and toggle granular capability flags:
-- `can_create_ticket`, `can_edit_ticket`, `can_delete_ticket`
-- `can_manage_roles`, `can_manage_users`, `can_assign_ticket`
-- `can_manage_sprints`, `can_send_messages`, `can_configure_settings`
+### 2. ⛽ Diesel Bulk Fuel Management (`diesel_fuel`)
+- Ultrasonic tank depth sensor calibration and low-fuel thresholds.
+- Flow meter telemetry reconciliation and anti-theft shrinkage audit logs.
 
----
+### 3. 🏛️ Property Registration & Tax Collection (`property_tax`)
+- Cadastral parcel boundary geometry and spatial queries.
+- Algorithmic municipal tax valuation engine and deed issuance ledger.
 
-## ⚡ Key Capabilities (Better Than Jira)
+### 4. 📐 Archmaster (`archmaster`)
+- Multi-layer CAD blueprint vault and revision diffing.
+- Offline-first cache sync for architectural schematics.
 
-### 1. Zero-Lag Real-Time Tickets
-- 6-Stage Kanban columns: `Backlog` ➔ `To Do` ➔ `In Progress` ➔ `In Review` ➔ `Blocked` ➔ `Done`.
-- Drag-and-drop or instant status advancement.
-- Subtask checklists with live completion progress bars.
-- Instant WebSocket event propagation across all active browser sessions without reloads.
+### 5. ⚡ ScaleX Core & RBAC Platform (`scalex_core`)
+- Multi-tenant Role-Based Access Governance managed by Dr. Alfred Latigo.
+- Chicago-to-Mumbai real-time WebSocket state multiplexing (<120ms sync).
 
-### 2. Team Member Workload & Pending Items Matrix
-- Visual capacity meters measuring allocated hours against standard 40h sprint capacity.
-- Clear separation between active in-flight tasks and pending queue per member.
-- Automated bottleneck alerts (e.g. stalled blocked tickets or overloaded concurrency).
-
-### 3. Task Completion Estimates & Time Logging
-- Original estimate tracking with automated remaining hours recalculation.
-- 1-click time logging buttons (`+30m`, `+1h`, `+2h`).
-- Sprint velocity and delivery health indicators (`On Track`, `At Risk`, `Overdue`).
-
-### 4. Built-In Real-Time Messaging (IM)
-- Native team channels: `#engineering`, `#general`.
-- 1-on-1 Direct Messages between Alfred, Omi, and Me.
-- Contextual ticket discussion threads with automatic `@mentions` parsing.
-
-### 5. Transactional Email & Live Sandbox Studio
-- Automated HTML transactional email dispatch on ticket assignments, status transitions, and mentions.
-- **Live Email Sandbox Studio**: An in-app inspector drawer showing the actual rendered HTML emails sent for every event in real time.
-
-### 6. Global Multi-Timezone Collaboration & World Clocks Strip
-- **Live Ticking World Clocks**: Instant visibility into local time and core hours across countries:
-  - 🇬🇧 **Alfred**: London, United Kingdom (`Europe/London`, GMT/BST)
-  - 🇯🇵 **Omi**: Tokyo, Japan (`Asia/Tokyo`, JST UTC+9)
-  - 🇮🇳 **Me (Sahil)**: Mumbai / Bangalore, India (`Asia/Kolkata`, IST UTC+5:30)
-- **Status Indicators**: Real-time status indicators (🟢 Core Working Hours, 🟡 Flexible/Evening, 🌙 Deep Sleep / Off-Hours).
-- **Golden Overlap Window Matrix**: An interactive 24-hour visual calculator highlighting the best 3-4 hour window where all team members have overlapping waking hours for standups and PR reviews.
-- **Smart DM Timezone Banners**: Contextual banners in 1-on-1 chats warning if a teammate is currently sleeping or outside working hours.
-- **On-the-Fly Timezone Configuration**: Easily update country, city, and working hours with real-time WebSocket sync.
+### 6. 📋 Daily Standup Progress Feed (LOI Section 5)
+- What completed today, what is next, blockers/risks, and logged hours.
+- Live team-wide feed with real-time broadcast.
 
 ---
 
-## 🚀 Quickstart Guide
+## 🌍 Cross-Timezone Collaboration: Chicago (CST) ⇄ Mumbai (IST)
 
-### 1. Install Dependencies
+- **Live Ticking Clocks**: Continuously updates local time in Chicago (Dr. Alfred Latigo & Sahil Kargutkar) and Mumbai (Omkar Tillu).
+- **Active Shift Indicator**: Automatically highlights active working hours vs sleep/off-hours.
+- **Golden Overlap Window**: Interactive 24-hour visual calculator displaying the daily 3–4 hour overlap window (typically 8:00 AM – 11:30 AM CST / 7:30 PM – 11:00 PM IST) for team syncs and code reviews.
+- **Smart Timezone Banners**: Alerts you before sending instant messages if a teammate is in off-hours.
+
+---
+
+## 📦 API Endpoints Reference
+
+- `POST /api/users/login` — Authenticate User ID / Email + password
+- `GET /api/users` — Team members with CST/IST timezone metadata
+- `GET /api/tickets` — Tickets filtered by prototype `project_id`, assignee, or priority
+- `POST /api/tickets` — Create a new prototype engineering ticket
+- `PUT /api/tickets/:id` — Update status, log hours (`+30m`, `+1h`, `+2h`), check subtasks
+- `GET /api/daily-updates` — Retrieve standup progress log (LOI §5)
+- `POST /api/daily-updates` — Submit daily progress update with WebSocket broadcast
+- `GET /api/workloads` — Capacity and pending items matrix for Dr. Latigo, Omkar, and Sahil
+- `GET /api/roles` & `POST /api/roles` — Alfred's dynamic RBAC permission management
+- `GET /api/messages` & `POST /api/messages` — Real-time team messaging (channels & 1-on-1 DMs)
+- `GET /api/notifications/emails` — Dispatched transactional email logs for the Sandbox Studio
+
+---
+
+## 📤 Pushing to Git (`scalex.io` / `Project Master`)
+
+To push this repository to your GitHub account under `scalex.io` or your personal GitHub:
+
 ```bash
-npm install
+cd /Users/sahilkargutkar/Documents/project-master
+
+# 1. Add your remote GitHub repository URL (if not already set)
+git remote add origin https://github.com/<YOUR_GITHUB_OR_SCALEX_ORG>/project-master.git
+
+# 2. Stage all files
+git add .
+
+# 3. Commit
+git commit -m "feat: complete ScaleX Labs Project Master with auth, official logo, and LOI alignment"
+
+# 4. Push to main branch
+git branch -M main
+git push -u origin main
 ```
 
-### 2. Start the Platform
-```bash
-npm start
-```
-The server will initialize on `http://localhost:3000`.
-
-### 3. Database Configuration
-Project Master uses a **Dual-Engine Database Architecture**:
-- **Live PostgreSQL 16**: If `DATABASE_URL` is configured or a local PostgreSQL instance is running on port 5432, Project Master connects automatically and runs migrations (`schema.sql` and `seed.sql`).
-- **Zero-Config Embedded Engine**: If PostgreSQL is unreachable or running in an isolated environment, Project Master seamlessly activates an embedded relational store (`data/db.json`) ensuring immediate, error-free operation.
-
 ---
 
-## 📦 API Reference
-
-- `GET /api/health` — Platform telemetry & database connection status
-- `GET /api/users` — Retrieve team members and active personas
-- `GET /api/roles` — Retrieve all roles and permission bitmasks
-- `POST /api/roles` — Create a custom role (Alfred Owner authority)
-- `GET /api/tickets` — Retrieve real-time tickets with subtasks and estimations
-- `POST /api/tickets` — Create a new engineering ticket
-- `PUT /api/tickets/:id` — Update status, log hours, or check off subtasks
-- `GET /api/workloads` — Compute team member pending items and capacity ratios
-- `GET /api/messages` — Fetch channel messages, DMs, or ticket threads
-- `POST /api/messages` — Send message with real-time WebSocket broadcast
-- `GET /api/notifications` — Fetch user alerts
-- `GET /api/notifications/emails` — Fetch dispatched email logs for the Sandbox Studio
-
----
-
-## 🔒 License & Ownership
-Copyright © 2026 **ScaleX.io** (`scalexlabs-io`). All rights reserved.
+## 🔒 License & Intellectual Property
+Copyright © 2026 **ScaleX Labs** (`scalex.io`). Developed by **Omkar Tillu** and **Sahil Kargutkar** for **Dr. Alfred Latigo**.

@@ -35,6 +35,8 @@ async function initApp() {
   setupModals();
   setupDrawers();
   setupFilters();
+  setupOperationsHub();
+  setupAuth();
 
   // Fetch Initial Data
   await fetchUsers();
@@ -45,6 +47,9 @@ async function initApp() {
   await fetchEmails();
   await fetchMessages();
   await fetchDailyUpdates();
+
+  // Check Authenticated Session (User ID & Password)
+  checkAuthSession();
 
   // Connect WebSocket
   initWebSocket();
@@ -1260,6 +1265,7 @@ function setupPersonaSwitcher() {
 
       item.addEventListener('click', () => {
         state.currentUserId = u.id;
+        localStorage.setItem('scalex_auth_user', JSON.stringify(u));
         updatePersonaDisplay();
         modal.classList.remove('active');
         fetchNotifications();
@@ -1394,6 +1400,210 @@ function setupFilters() {
     state.searchQuery = e.target.value;
     renderKanbanBoard();
   });
+}
+
+function setupOperationsHub() {
+  const brandHome = document.getElementById('brand-home-link');
+  if (brandHome) {
+    brandHome.addEventListener('click', () => {
+      state.filterProject = 'all';
+      state.filterAssignee = 'all';
+      state.filterPriority = 'all';
+      state.searchQuery = '';
+      const projSelect = document.getElementById('filter-project');
+      if (projSelect) projSelect.value = 'all';
+      const assignSelect = document.getElementById('filter-assignee');
+      if (assignSelect) assignSelect.value = 'all';
+      const priorSelect = document.getElementById('filter-priority');
+      if (priorSelect) priorSelect.value = 'all';
+      const searchIn = document.getElementById('ticket-search-input');
+      if (searchIn) searchIn.value = '';
+
+      document.querySelectorAll('#hub-prototype-filters .hub-pill').forEach((p, idx) => {
+        p.classList.toggle('active', idx === 0);
+      });
+
+      const kanbanTab = document.querySelector('.nav-tab-btn[data-view="kanban"]');
+      if (kanbanTab) kanbanTab.click();
+      renderKanbanBoard();
+      showToast('🌟 ScaleX Labs: Displaying all prototype workstreams');
+    });
+  }
+
+  const pills = document.querySelectorAll('#hub-prototype-filters .hub-pill');
+  pills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      pills.forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+
+      const project = pill.getAttribute('data-project');
+      state.filterProject = project;
+
+      const projSelect = document.getElementById('filter-project');
+      if (projSelect) projSelect.value = project;
+
+      // Switch to Kanban board to visualize prototype tasks
+      const curViewBtn = document.querySelector('.nav-tab-btn[data-view="kanban"]');
+      if (curViewBtn) curViewBtn.click();
+      renderKanbanBoard();
+
+      const label = pill.innerText.trim();
+      showToast(`🗂️ Active Prototype Stream: ${label}`);
+    });
+  });
+
+  const standupBtn = document.getElementById('hub-standup-btn');
+  if (standupBtn) {
+    standupBtn.addEventListener('click', () => {
+      document.getElementById('standup-modal').classList.add('active');
+    });
+  }
+
+  const imBtn = document.getElementById('hub-im-btn');
+  if (imBtn) {
+    imBtn.addEventListener('click', () => {
+      document.getElementById('chat-drawer').classList.toggle('open');
+    });
+  }
+}
+
+function checkAuthSession() {
+  const savedUserJson = localStorage.getItem('scalex_auth_user');
+  if (savedUserJson) {
+    try {
+      const user = JSON.parse(savedUserJson);
+      const matched = state.users.find(u => u.id === user.id || u.username === user.username || u.email === user.email);
+      if (matched) {
+        state.currentUserId = matched.id;
+        hideLoginModal();
+        return;
+      }
+    } catch (e) {
+      console.warn('[Auth] Invalid session data:', e);
+    }
+  }
+
+  // Not logged in: show the login modal
+  showLoginModal();
+}
+
+function showLoginModal() {
+  const overlay = document.getElementById('login-overlay');
+  if (overlay) {
+    overlay.classList.add('active');
+    const errAlert = document.getElementById('login-error-alert');
+    if (errAlert) errAlert.style.display = 'none';
+  }
+}
+
+function hideLoginModal() {
+  const overlay = document.getElementById('login-overlay');
+  if (overlay) overlay.classList.remove('active');
+}
+
+function setupAuth() {
+  const loginForm = document.getElementById('scalex-login-form');
+  const errorAlert = document.getElementById('login-error-alert');
+  const errorText = document.getElementById('login-error-text');
+  const logoutBtn = document.getElementById('logout-btn');
+
+  // Form submit handler
+  if (loginForm) {
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const usernameInput = document.getElementById('login-username-input').value.trim();
+      const passwordInput = document.getElementById('login-password-input').value.trim();
+      const submitBtn = document.getElementById('btn-login-submit');
+
+      if (!usernameInput || !passwordInput) {
+        if (errorText) errorText.innerText = 'Please enter both User ID/Email and password.';
+        if (errorAlert) errorAlert.style.display = 'flex';
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Authenticating...';
+      }
+
+      try {
+        const res = await fetch('/api/users/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usernameOrEmail: usernameInput, password: passwordInput })
+        });
+        const data = await res.json();
+
+        if (data.success && data.user) {
+          localStorage.setItem('scalex_auth_user', JSON.stringify(data.user));
+          if (data.token) localStorage.setItem('scalex_token', data.token);
+
+          state.currentUserId = data.user.id;
+          hideLoginModal();
+          updatePersonaDisplay();
+          renderCurrentView();
+          fetchNotifications();
+
+          if (state.socket && state.socket.readyState === WebSocket.OPEN) {
+            state.socket.send(JSON.stringify({
+              type: 'IDENTIFY',
+              userId: data.user.id,
+              userName: data.user.name
+            }));
+          }
+
+          showToast(`✅ Authenticated: Welcome, ${data.user.name}`);
+        } else {
+          if (errorText) errorText.innerText = data.error || 'Invalid credentials. User ID and password required.';
+          if (errorAlert) errorAlert.style.display = 'flex';
+        }
+      } catch (err) {
+        if (errorText) errorText.innerText = 'Connection error contacting authentication server.';
+        if (errorAlert) errorAlert.style.display = 'flex';
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'Sign In to ScaleX Labs';
+        }
+      }
+    });
+  }
+
+  // Quick Persona Click-to-AutoFill & Submit
+  const quickCards = document.querySelectorAll('.persona-quick-card');
+  quickCards.forEach(card => {
+    card.addEventListener('click', () => {
+      const uid = card.getAttribute('data-uid');
+      const pass = card.getAttribute('data-pass');
+      const uInput = document.getElementById('login-username-input');
+      const pInput = document.getElementById('login-password-input');
+
+      if (uInput && pInput) {
+        uInput.value = uid;
+        pInput.value = pass;
+        quickCards.forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        // Auto trigger submit
+        if (loginForm) {
+          loginForm.dispatchEvent(new Event('submit', { cancelable: true }));
+        }
+      }
+    });
+  });
+
+  // Logout Button
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      localStorage.removeItem('scalex_auth_user');
+      localStorage.removeItem('scalex_token');
+      const uInput = document.getElementById('login-username-input');
+      const pInput = document.getElementById('login-password-input');
+      if (uInput) uInput.value = '';
+      if (pInput) pInput.value = '';
+      showLoginModal();
+      showToast('🔒 Signed out of ScaleX Labs session.');
+    });
+  }
 }
 
 function showToast(text) {
