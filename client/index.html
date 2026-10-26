@@ -9,172 +9,205 @@
 </head>
 <body>
 
-  <!-- Top Navigation Header -->
-  <header class="app-header">
-    <div class="brand-badge" id="brand-home-link" style="cursor:pointer;" title="ScaleX Labs · Project Master Engineering Matrix">
-      <div class="scalex-logo-wrapper">
-        <svg class="scalex-svg-icon" width="34" height="34" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="scalex-grad-1" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#00d2ff"/>
-              <stop offset="100%" stop-color="#155eef"/>
-            </linearGradient>
-            <linearGradient id="scalex-grad-2" x1="100%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#38bdf8"/>
-              <stop offset="100%" stop-color="#0284c7"/>
-            </linearGradient>
-            <filter id="scalex-glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="3" result="blur"/>
-              <feComposite in="SourceGraphic" in2="blur" operator="over"/>
-            </filter>
-          </defs>
-          <rect width="100" height="100" rx="22" fill="#0b1329" stroke="rgba(56,189,248,0.3)" stroke-width="2.5"/>
-          <path d="M24 24 L44 50 L24 76 H38 L50 60 L62 76 H76 L56 50 L76 24 H62 L50 40 L38 24 Z" fill="url(#scalex-grad-1)" filter="url(#scalex-glow)"/>
-          <path d="M42 50 L58 50 L50 40 Z" fill="#38bdf8" opacity="0.85"/>
-        </svg>
-      </div>
-      <div class="brand-identity-stack">
-        <div class="scalex-main-brand">
-          <span class="scalex-title-scale">Scale</span><span class="scalex-title-x">X</span><span class="scalex-title-domain">.io</span>
-          <span class="scalex-labs-tag">LABS</span>
+  <!-- Full Application Shell: Professional Left-Sidebar + Main Viewport -->
+  <div class="app-shell">
+
+    <!-- Professional Left Sidebar -->
+    <aside class="app-sidebar" id="app-sidebar">
+      
+      <!-- Brand & Project Header -->
+      <div class="sidebar-brand-block" id="brand-home-link" title="ScaleX Labs · Project Master Engineering Matrix">
+        <div class="scalex-logo-wrapper">
+          <svg class="scalex-svg-icon" width="34" height="34" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="scalex-grad-1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00d2ff"/>
+                <stop offset="100%" stop-color="#155eef"/>
+              </linearGradient>
+              <linearGradient id="scalex-grad-2" x1="100%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#0284c7"/>
+              </linearGradient>
+              <filter id="scalex-glow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+              </filter>
+            </defs>
+            <rect width="100" height="100" rx="22" fill="#0b1329" stroke="rgba(56,189,248,0.3)" stroke-width="2.5"/>
+            <path d="M24 24 L44 50 L24 76 H38 L50 60 L62 76 H76 L56 50 L76 24 H62 L50 40 L38 24 Z" fill="url(#scalex-grad-1)" filter="url(#scalex-glow)"/>
+            <path d="M42 50 L58 50 L50 40 Z" fill="#38bdf8" opacity="0.85"/>
+          </svg>
         </div>
-        <div class="project-master-subtitle">
-          <span class="pm-text">Project Master</span>
-          <span class="pm-badge">v2.4 Enterprise</span>
+        <div class="brand-identity-stack">
+          <div class="scalex-main-brand">
+            <span class="scalex-title-scale">Scale</span><span class="scalex-title-x">X</span><span class="scalex-title-domain">.io</span>
+            <span class="scalex-labs-tag">LABS</span>
+          </div>
+          <div class="project-master-subtitle">
+            <span class="pm-text">Project Master</span>
+            <span class="pm-badge">v2.4 Enterprise</span>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- View Switcher Tabs -->
-    <nav class="nav-tabs">
-      <button class="nav-tab-btn active" data-view="kanban">
-        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h4v16H4V4zm6 0h4v10h-4V4zm6 0h4v16h-4V4z"/></svg>
-        Kanban Board
-      </button>
-      <button class="nav-tab-btn" data-view="standups">
-        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        Daily Progress Feed <span style="background:#10b981;color:#fff;font-size:9px;padding:1px 5px;border-radius:4px;font-weight:700;">LOI §5</span>
-      </button>
-      <button class="nav-tab-btn" data-view="workloads">
-        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        Team Workloads & Pending Items
-      </button>
-      <button class="nav-tab-btn" data-view="estimates">
-        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        Estimates & Velocity
-      </button>
-      <button class="nav-tab-btn" data-view="roles">
-        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        Role Governance <span id="owner-badge-indicator" style="background:#0284c7;color:#fff;font-size:9px;padding:1px 5px;border-radius:4px;font-weight:700;">ALFRED</span>
-      </button>
-    </nav>
+      <!-- Action Launchpad -->
+      <div class="sidebar-action-launchpad">
+        <button id="create-ticket-btn" class="sidebar-primary-btn" title="Create New Ticket (Keyboard Shortcut: C)">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>New Ticket</span>
+          </div>
+          <span class="key-badge">C</span>
+        </button>
 
-    <!-- Header Actions, Persona Switcher & Controls -->
-    <div class="header-actions">
-      <!-- Database & WS Status Indicator -->
-      <div id="telemetry-pill" style="display:flex;align-items:center;gap:6px;font-size:11px;background:rgba(16,185,129,0.1);color:#34d399;border:1px solid rgba(16,185,129,0.25);padding:4px 10px;border-radius:999px;font-family:'JetBrains Mono',monospace;">
-        <span style="width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 6px #10b981;display:inline-block;"></span>
-        <span id="telemetry-text">PostgreSQL 16 · Live Sync</span>
+        <button id="hub-standup-btn" class="sidebar-standup-btn" title="Post Daily Standup (LOI §5 Deliverable)">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            <span>Daily Standup</span>
+          </div>
+          <span class="sidebar-loi-tag">LOI §5</span>
+        </button>
       </div>
 
-      <!-- Live Email Sandbox Button -->
-      <button id="open-emails-btn" class="icon-btn" title="Live Email Sandbox (View Sent HTML Emails)">
-        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-        <span id="email-counter" class="badge-counter" style="background:#0284c7;">2</span>
-      </button>
+      <!-- Scrollable Navigation & Custom Actions -->
+      <div class="sidebar-scrollable-content">
 
-      <!-- Instant Messaging Chat Button -->
-      <button id="open-chat-btn" class="icon-btn" title="Open Team Chat (Channels & DMs)">
-        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span id="unread-chat-counter" class="badge-counter" style="display:none;">0</span>
-      </button>
-
-      <!-- Notification Center Bell -->
-      <button id="notif-bell-btn" class="icon-btn" title="Notifications">
-        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        <span id="notif-counter" class="badge-counter">2</span>
-      </button>
-
-      <!-- 1-Click Persona Switcher -->
-      <div class="persona-switcher" id="persona-btn" title="Switch User Persona (Dr. Alfred Latigo, Omkar Tillu, Sahil)">
-        <img id="current-user-avatar" class="persona-avatar" src="" alt="User">
-        <div class="persona-info">
-          <span id="current-user-name" class="persona-name">Loading...</span>
-          <span id="current-user-role" class="persona-role-badge">Owner</span>
+        <!-- GROUP 1: VIEWS & BOARDS -->
+        <div class="sidebar-group">
+          <div class="sidebar-group-label">VIEWS & BOARDS</div>
+          <nav class="nav-tabs">
+            <button class="nav-tab-btn active" data-view="kanban">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h4v16H4V4zm6 0h4v10h-4V4zm6 0h4v16h-4V4z"/></svg>
+              <span>Kanban Board</span>
+            </button>
+            <button class="nav-tab-btn" data-view="standups">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span>Daily Progress Feed</span>
+            </button>
+            <button class="nav-tab-btn" data-view="workloads">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>Capacity & Workload</span>
+            </button>
+            <button class="nav-tab-btn" data-view="estimates">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>Estimates & Velocity</span>
+            </button>
+            <button class="nav-tab-btn" data-view="roles">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Role Governance</span>
+              <span class="sidebar-role-pill" id="owner-badge-indicator">ALFRED</span>
+            </button>
+          </nav>
         </div>
-        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:#94a3b8;margin-left:4px;"><polyline points="6 9 12 15 18 9"/></svg>
+
+        <!-- GROUP 2: SCALEX PROTOTYPE WORKSTREAMS (LOI §4) -->
+        <div class="sidebar-group">
+          <div class="sidebar-group-label">SCALEX PROTOTYPES (LOI §4)</div>
+          <div class="sidebar-nav-list" id="hub-prototype-filters">
+            <button class="sidebar-proto-btn hub-pill active" data-project="all">
+              <span class="proto-bullet" style="background:#38bdf8;"></span>
+              <span>All Workstreams</span>
+              <span class="sidebar-count-pill" id="proto-count-all">8</span>
+            </button>
+            <button class="sidebar-proto-btn hub-pill" data-project="crusher_mgmt">
+              <span class="proto-bullet" style="background:#ef4444;"></span>
+              <span>Crusher Mgmt</span>
+            </button>
+            <button class="sidebar-proto-btn hub-pill" data-project="diesel_fuel">
+              <span class="proto-bullet" style="background:#f59e0b;"></span>
+              <span>Bulk Fuel Mgmt</span>
+            </button>
+            <button class="sidebar-proto-btn hub-pill" data-project="property_tax">
+              <span class="proto-bullet" style="background:#10b981;"></span>
+              <span>Property & Tax</span>
+            </button>
+            <button class="sidebar-proto-btn hub-pill" data-project="archmaster">
+              <span class="proto-bullet" style="background:#38bdf8;"></span>
+              <span>Archmaster CAD</span>
+            </button>
+            <button class="sidebar-proto-btn hub-pill" data-project="scalex_core">
+              <span class="proto-bullet" style="background:#a855f7;"></span>
+              <span>ScaleX Core</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- GROUP 3: PROFESSIONAL PROJECT MANAGEMENT ACTIONS -->
+        <div class="sidebar-group">
+          <div class="sidebar-group-label">PROJECT ACTIONS</div>
+          <div class="sidebar-nav-list">
+            <button id="quick-action-my-tasks" class="sidebar-custom-action-btn" title="Filter board to only tasks assigned to you">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span>My Assigned Tasks</span>
+            </button>
+            <button id="quick-action-urgent" class="sidebar-custom-action-btn" title="Filter board to Critical & High priority blockers">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span>Urgent & Blockers</span>
+            </button>
+            <button id="btn-overlap-modal" class="sidebar-custom-action-btn" title="Calculate Golden Overlap Collaboration Hours (CST ⇄ IST)">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>Golden Overlap (CST ⇄ IST)</span>
+            </button>
+            <button id="open-chat-btn" class="sidebar-custom-action-btn" title="Open Team Real-Time Instant Messaging Drawer">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>Team IM Chat</span>
+              <span id="unread-chat-counter" class="sidebar-count-pill" style="display:none;background:#0284c7;color:#fff;">0</span>
+            </button>
+            <button id="open-emails-btn" class="sidebar-custom-action-btn" title="Live Email Sandbox (View Sent HTML Emails)">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              <span>Email Sandbox</span>
+              <span id="email-counter" class="sidebar-count-pill" style="background:#0284c7;color:#fff;">2</span>
+            </button>
+          </div>
+        </div>
+
       </div>
 
-      <!-- Sign Out Button -->
-      <button id="logout-btn" class="nav-tab-btn" style="border:1px solid rgba(239,68,68,0.25);padding:6px 11px;font-size:12px;color:#f87171;background:rgba(239,68,68,0.06);" title="Sign Out of Session">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        Sign Out
-      </button>
+      <!-- Sidebar Footer User Tile & Logout -->
+      <div class="sidebar-footer">
+        <div class="sidebar-user-tile" id="persona-btn" title="Switch User Persona (Dr. Alfred Latigo, Omkar Tillu, Sahil)">
+          <img id="current-user-avatar" class="sidebar-avatar" src="" alt="User">
+          <div class="sidebar-user-text">
+            <span id="current-user-name" class="sidebar-user-name">Loading...</span>
+            <span id="current-user-role" class="sidebar-user-role">Owner</span>
+          </div>
+        </div>
+        <button id="logout-btn" class="sidebar-signout-btn" title="Sign Out of Session">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
 
-      <!-- Quick Action: Create Ticket -->
-      <button id="create-ticket-btn" class="btn-primary">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        New Ticket
-      </button>
-    </div>
-  </header>
+    </aside>
 
-  <!-- World Clocks & Team Timezone Collaboration Strip -->
-  <section class="timezone-strip" id="timezone-strip">
-    <div class="timezone-clocks-group" id="timezone-clocks-container">
-      <!-- Dynamically filled with live ticking clocks for Dr. Latigo, Omkar, and Sahil -->
-    </div>
-    <div style="display:flex;align-items:center;gap:10px;">
-      <button id="btn-overlap-modal" class="nav-tab-btn" style="border:1px solid var(--border-subtle);font-size:12px;padding:5px 10px;" title="Find Golden Overlap Collaboration Hours">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        Golden Overlap Hours
-      </button>
-      <button id="btn-edit-timezone" class="nav-tab-btn" style="border:1px solid var(--border-subtle);font-size:12px;padding:5px 10px;" title="Update My Country & Timezone">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
-        My Timezone
-      </button>
-    </div>
-  </section>
+    <!-- Main Viewport (Top Clocks Bar + Views Content) -->
+    <div class="main-viewport">
+      
+      <!-- Top Viewport Header: Timezone Clocks & Telemetry -->
+      <header class="viewport-header">
+        <div class="timezone-clocks-group" id="timezone-clocks-container">
+          <!-- Dynamically filled with live ticking clocks for Dr. Latigo, Omkar, and Sahil -->
+        </div>
 
-  <!-- ScaleX Daily Operations Hub Bar (LOI §4 Prototype Workstreams & §5 Daily Deliverables) -->
-  <section class="operations-hub-bar" id="operations-hub-bar">
-    <div class="hub-label">
-      <span class="hub-pulse"></span>
-      <span class="hub-title">DAILY OPERATIONS</span>
-      <span class="hub-subtitle">ScaleX Labs Prototypes</span>
-    </div>
-    <div class="hub-pill-filters" id="hub-prototype-filters">
-      <button class="hub-pill active" data-project="all">All Prototypes (8)</button>
-      <button class="hub-pill" data-project="crusher_mgmt">
-        <span class="pill-dot" style="background:#ef4444;"></span> Crusher Mgmt
-      </button>
-      <button class="hub-pill" data-project="diesel_fuel">
-        <span class="pill-dot" style="background:#f59e0b;"></span> Bulk Fuel
-      </button>
-      <button class="hub-pill" data-project="property_tax">
-        <span class="pill-dot" style="background:#10b981;"></span> Property & Tax
-      </button>
-      <button class="hub-pill" data-project="archmaster">
-        <span class="pill-dot" style="background:#38bdf8;"></span> Archmaster
-      </button>
-      <button class="hub-pill" data-project="scalex_core">
-        <span class="pill-dot" style="background:#a855f7;"></span> ScaleX Core
-      </button>
-    </div>
-    <div class="hub-quick-actions">
-      <button id="hub-standup-btn" class="btn-primary" style="padding:5px 12px;font-size:12px;background:#10b981;border-color:#059669;" title="Post your daily accomplishments and tomorrow's focus">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-        Post Standup
-      </button>
-      <button id="hub-im-btn" class="nav-tab-btn" style="border:1px solid var(--border-subtle);padding:5px 10px;font-size:12px;" title="Open Team Real-Time Messaging">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        Team Chat
-      </button>
-    </div>
-  </section>
+        <div class="header-right-tools">
+          <button id="btn-edit-timezone" class="nav-tab-btn" style="border:1px solid rgba(255,255,255,0.1);font-size:12px;padding:5px 10px;" title="Update My Country & Timezone">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+            <span>Timezone</span>
+          </button>
+          
+          <div id="telemetry-pill" class="telemetry-badge">
+            <span class="telemetry-dot"></span>
+            <span id="telemetry-text">PostgreSQL 16 · Live Sync</span>
+          </div>
 
-  <!-- Main App Shell -->
-  <main class="app-content">
+          <button id="notif-bell-btn" class="icon-btn" title="Notifications">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="notif-counter" class="badge-counter">2</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main App Shell -->
+      <main class="app-content">
 
     <!-- VIEW 1: KANBAN BOARD -->
     <section id="view-kanban" class="view-panel active">
@@ -340,7 +373,9 @@
       </div>
     </section>
 
-  </main>
+      </main>
+    </div><!-- /.main-viewport -->
+  </div><!-- /.app-shell -->
 
   <!-- ========================================================================= -->
   <!-- DRAWERS & MODALS                                                          -->
@@ -878,6 +913,9 @@
 
   <!-- Toast Container -->
   <div class="toast-container" id="toast-container"></div>
+
+  <!-- High-Definition Floating Hover Preview Card (Enterprise Tooltip) -->
+  <div id="hover-preview-card" class="hover-preview-card"></div>
 
   <!-- Main JavaScript Bundle -->
   <script type="module" src="src/app.js"></script>

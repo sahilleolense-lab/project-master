@@ -92,6 +92,8 @@ async function initApp() {
   setupFilters();
   setupOperationsHub();
   setupAuth();
+  setupSidebarActions();
+  initHoverPreviewCard();
 
   // Fetch Initial Data
   await fetchUsers();
@@ -455,6 +457,7 @@ function createTicketCardElement(ticket) {
   const card = document.createElement('div');
   card.className = `ticket-card priority-${ticket.priority}`;
   card.draggable = true;
+  card.setAttribute('data-ticket-id', ticket.id);
 
   card.addEventListener('dragstart', (e) => {
     e.dataTransfer.setData('text/plain', ticket.id);
@@ -536,6 +539,8 @@ function renderBoardMetrics() {
     const done = state.tickets.filter(t => t.status === 'done').length;
     summaryEl.innerText = `${total} Total Tickets · ${inProgress} In Progress · ${done} Done · Real-Time Sync`;
   }
+  const countBadge = document.getElementById('proto-count-all');
+  if (countBadge) countBadge.innerText = state.tickets.length;
 }
 
 // ==============================================================================
@@ -624,7 +629,7 @@ function renderWorkloadsView() {
         <div style="display:flex;flex-direction:column;gap:6px;">
           ${activeTickets.length === 0 ? '<div style="font-size:12px;color:#64748b;">No active tasks right now.</div>' : ''}
           ${activeTickets.map(t => `
-            <div style="background:var(--bg-main);border:1px solid var(--border-subtle);padding:8px 10px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="window.viewTicket('${t.id}')">
+            <div data-ticket-id="${t.id}" style="background:var(--bg-main);border:1px solid var(--border-subtle);padding:8px 10px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="window.viewTicket('${t.id}')">
               <span style="font-size:13px;font-weight:600;"><span style="color:#0284c7;font-family:'JetBrains Mono',monospace;">${t.id}</span> ${escapeHtml(t.title)}</span>
               <span style="font-size:11px;color:#94a3b8;font-family:'JetBrains Mono',monospace;">${t.remaining_hours}h rem</span>
             </div>
@@ -641,7 +646,7 @@ function renderWorkloadsView() {
         <div style="display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;">
           ${pendingTickets.length === 0 ? '<div style="font-size:12px;color:#64748b;">No pending tasks queued.</div>' : ''}
           ${pendingTickets.map(t => `
-            <div style="background:var(--bg-main);border:1px solid var(--border-subtle);padding:8px 10px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="window.viewTicket('${t.id}')">
+            <div data-ticket-id="${t.id}" style="background:var(--bg-main);border:1px solid var(--border-subtle);padding:8px 10px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="window.viewTicket('${t.id}')">
               <span style="font-size:12px;"><span style="color:#0284c7;font-family:'JetBrains Mono',monospace;">${t.id}</span> ${escapeHtml(t.title)}</span>
               <span style="font-size:10px;padding:2px 6px;border-radius:4px;text-transform:uppercase;font-weight:700;background:rgba(255,255,255,0.06);">${t.status}</span>
             </div>
@@ -1892,6 +1897,7 @@ function renderTimezoneStrip() {
 
     const card = document.createElement('div');
     card.className = 'timezone-clock-card';
+    card.setAttribute('data-user-id', u.id);
     card.title = `${u.name} · ${u.city || u.country} (${u.timezone || 'UTC'})\nStatus: ${statusLabel}\nWorking Hours: ${u.work_start || 9}:00 - ${u.work_end || 18}:00`;
 
     card.innerHTML = `
@@ -2081,6 +2087,341 @@ function setupTimezoneModals() {
       }
     });
   }
+}
+
+// ==============================================================================
+// 10. ENTERPRISE SIDEBAR ACTIONS & GLOBAL SHORTCUTS
+// ==============================================================================
+function setupSidebarActions() {
+  // 1. My Assigned Tasks quick filter
+  const myTasksBtn = document.getElementById('quick-action-my-tasks');
+  if (myTasksBtn) {
+    myTasksBtn.addEventListener('click', () => {
+      const curUser = getCurrentUser();
+      const assigneeSelect = document.getElementById('filter-assignee');
+      
+      if (state.filterAssignee === curUser.id) {
+        state.filterAssignee = 'all';
+        if (assigneeSelect) assigneeSelect.value = 'all';
+        myTasksBtn.classList.remove('active');
+        showToast('📋 Cleared assignee filter (Showing all team tickets)');
+      } else {
+        state.filterAssignee = curUser.id;
+        if (assigneeSelect) assigneeSelect.value = curUser.id;
+        myTasksBtn.classList.add('active');
+        showToast(`🎯 Filtered to My Assigned Tasks (${curUser.name})`);
+      }
+
+      if (state.currentView !== 'kanban') {
+        document.querySelectorAll('.nav-tab-btn[data-view]').forEach(b => {
+          b.classList.toggle('active', b.dataset.view === 'kanban');
+        });
+        state.currentView = 'kanban';
+        renderCurrentView();
+      } else {
+        renderKanbanBoard();
+      }
+    });
+  }
+
+  // 2. Urgent & Blockers quick filter
+  const urgentBtn = document.getElementById('quick-action-urgent');
+  if (urgentBtn) {
+    urgentBtn.addEventListener('click', () => {
+      const prioritySelect = document.getElementById('filter-priority');
+      
+      if (state.filterPriority === 'critical') {
+        state.filterPriority = 'all';
+        if (prioritySelect) prioritySelect.value = 'all';
+        urgentBtn.classList.remove('active');
+        showToast('📋 Cleared priority filter (Showing all priorities)');
+      } else {
+        state.filterPriority = 'critical';
+        if (prioritySelect) prioritySelect.value = 'critical';
+        urgentBtn.classList.add('active');
+        showToast('⚡ Filtered to Urgent & Critical Blockers');
+      }
+
+      if (state.currentView !== 'kanban') {
+        document.querySelectorAll('.nav-tab-btn[data-view]').forEach(b => {
+          b.classList.toggle('active', b.dataset.view === 'kanban');
+        });
+        state.currentView = 'kanban';
+        renderCurrentView();
+      } else {
+        renderKanbanBoard();
+      }
+    });
+  }
+
+  // 3. Global Keyboard Shortcut: 'C' or 'c' to quickly create a new ticket
+  window.addEventListener('keydown', (e) => {
+    const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+    if (['input', 'textarea', 'select'].includes(activeTag) || (document.activeElement && document.activeElement.isContentEditable)) {
+      return;
+    }
+    if ((e.key === 'c' || e.key === 'C') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      const modal = document.getElementById('create-ticket-modal');
+      if (modal && !modal.classList.contains('active')) {
+        modal.classList.add('active');
+        const titleInput = document.getElementById('ticket-title');
+        if (titleInput) titleInput.focus();
+        showToast('⌨️ Shortcut: New Ticket (C)');
+      }
+    }
+  });
+}
+
+// ==============================================================================
+// 11. HIGH-DEFINITION FLOATING HOVER PREVIEW CARD (ENTERPRISE TOOLTIP)
+// ==============================================================================
+function showTicketHoverPreview(ticketId, e) {
+  const ticket = state.tickets.find(t => t.id === ticketId);
+  const previewCard = document.getElementById('hover-preview-card');
+  if (!ticket || !previewCard) return;
+
+  const subtasks = Array.isArray(ticket.subtasks) ? ticket.subtasks : JSON.parse(ticket.subtasks_json || '[]');
+  const doneSubtasks = subtasks.filter(s => s.completed).length;
+  const totalSubtasks = subtasks.length;
+  const subtaskPercent = totalSubtasks > 0 ? Math.round((doneSubtasks / totalSubtasks) * 100) : 0;
+
+  const logged = parseFloat(ticket.logged_hours) || 0;
+  const estimated = parseFloat(ticket.estimated_hours) || 1;
+  const hoursPercent = Math.min(100, Math.round((logged / estimated) * 100));
+  const remainingHours = Math.max(0, estimated - logged);
+
+  const assignee = state.users.find(u => u.id === ticket.assignee_id) || { name: ticket.assignee_name || 'Unassigned', flag: '🌍', timezone: 'UTC' };
+  const reporter = state.users.find(u => u.id === ticket.reporter_id) || { name: ticket.reporter_name || 'System' };
+
+  const projLabels = {
+    'crusher_mgmt': 'Crusher Mgmt',
+    'diesel_fuel': 'Bulk Fuel Mgmt',
+    'property_tax': 'Property & Tax',
+    'archmaster': 'Archmaster CAD',
+    'scalex_core': 'ScaleX Core'
+  };
+  const projLabel = projLabels[ticket.project_id] || 'ScaleX Core';
+
+  previewCard.innerHTML = `
+    <div class="hover-preview-header">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="font-family:'JetBrains Mono',monospace;font-weight:800;color:#38bdf8;font-size:13px;letter-spacing:0.02em;">${ticket.id}</span>
+        <span style="font-size:10px;padding:2px 7px;border-radius:4px;background:rgba(56,189,248,0.12);color:#7dd3fc;font-family:'JetBrains Mono',monospace;border:1px solid rgba(56,189,248,0.3);font-weight:700;">${projLabel}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="ticket-priority-tag badge-${ticket.priority}" style="font-size:10px;padding:2px 7px;font-weight:700;">${ticket.priority.toUpperCase()}</span>
+        <span style="font-size:10px;color:#cbd5e1;background:rgba(255,255,255,0.08);padding:2px 7px;border-radius:4px;text-transform:capitalize;font-weight:600;">${ticket.status.replace('_', ' ')}</span>
+      </div>
+    </div>
+
+    <div class="hover-preview-title">${escapeHtml(ticket.title)}</div>
+    
+    <div class="hover-preview-desc">${escapeHtml(ticket.description || 'Full ticket specification and real-time execution parameters.')}</div>
+
+    <div class="hover-preview-progress">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:6px;">
+        <span style="font-weight:600;color:#cbd5e1;">Burn & Velocity Progress</span>
+        <span style="color:#38bdf8;font-family:'JetBrains Mono',monospace;font-weight:700;">${logged}h / ${estimated}h (${hoursPercent}%)</span>
+      </div>
+      <div style="background:rgba(0,0,0,0.5);height:6px;border-radius:3px;overflow:hidden;margin-bottom:6px;">
+        <div style="background:linear-gradient(90deg, #0284c7, #38bdf8);height:100%;width:${hoursPercent}%;border-radius:3px;box-shadow:0 0 8px rgba(56,189,248,0.5);"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
+        <span>Remaining: <strong style="color:#f1f5f9;">${remainingHours}h</strong></span>
+        ${totalSubtasks > 0 ? `<span>Subtasks: <strong style="color:#34d399;">${doneSubtasks}/${totalSubtasks} complete</strong></span>` : ''}
+      </div>
+    </div>
+
+    ${totalSubtasks > 0 ? `
+      <div style="margin-bottom:10px;font-size:11px;background:rgba(0,0,0,0.25);padding:8px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.05);">
+        <div style="color:#94a3b8;font-size:10px;font-weight:700;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.04em;display:flex;justify-content:space-between;">
+          <span>Subtasks Checklist</span>
+          <span style="color:#38bdf8;font-family:'JetBrains Mono',monospace;">${subtaskPercent}%</span>
+        </div>
+        ${subtasks.slice(0, 3).map(s => `
+          <div style="display:flex;align-items:center;gap:6px;margin-top:3px;font-size:11px;color:${s.completed ? '#64748b' : '#e2e8f0'};">
+            <span style="color:${s.completed ? '#10b981' : '#64748b'};font-weight:700;">${s.completed ? '✓' : '○'}</span>
+            <span style="text-decoration:${s.completed ? 'line-through' : 'none'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(s.title)}</span>
+          </div>
+        `).join('')}
+        ${subtasks.length > 3 ? `<div style="color:#64748b;font-size:10px;margin-top:4px;">+ ${subtasks.length - 3} more subtasks...</div>` : ''}
+      </div>
+    ` : ''}
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);font-size:11px;">
+      <div>
+        <span style="color:#64748b;font-size:10px;display:block;">Assignee</span>
+        <div style="display:flex;align-items:center;gap:5px;margin-top:2px;">
+          <span>${assignee.flag || '🌍'}</span>
+          <span style="font-weight:600;color:#f1f5f9;">${assignee.name}</span>
+        </div>
+      </div>
+      <div>
+        <span style="color:#64748b;font-size:10px;display:block;">Reporter</span>
+        <div style="display:flex;align-items:center;gap:5px;margin-top:2px;">
+          <span style="font-weight:600;color:#cbd5e1;">${reporter.name}</span>
+        </div>
+      </div>
+      <div>
+        <span style="color:#64748b;font-size:10px;display:block;">Target Due Date</span>
+        <span style="color:#38bdf8;font-weight:600;font-family:'JetBrains Mono',monospace;">${ticket.due_date || 'Sprint Backlog'}</span>
+      </div>
+      <div>
+        <span style="color:#64748b;font-size:10px;display:block;">Prototype Workstream</span>
+        <span style="color:#cbd5e1;font-weight:600;">${projLabel}</span>
+      </div>
+    </div>
+
+    <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);font-size:10px;color:#64748b;text-align:center;">
+      💡 Click ticket to open full details, subtasks & commit activity
+    </div>
+  `;
+
+  previewCard.style.display = 'block';
+  previewCard.classList.add('visible');
+  positionHoverPreview(e);
+}
+
+function showTimezoneHoverPreview(userId, e) {
+  state.users = normalizeScaleXUsers(state.users);
+  const u = state.users.find(x => x.id === userId);
+  const previewCard = document.getElementById('hover-preview-card');
+  if (!u || !previewCard) return;
+
+  const curUser = getCurrentUser();
+  const { timeString, statusLabel, statusClass } = getUserLocalTimeInfo(u);
+  const diffText = getTimezoneDiffText(u.timezone || 'UTC', curUser.timezone || 'America/Chicago');
+
+  previewCard.innerHTML = `
+    <div class="hover-preview-header">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:24px;">${u.flag || '🌍'}</span>
+        <div>
+          <div style="font-size:14px;font-weight:700;color:#ffffff;">${u.name}</div>
+          <div style="font-size:11px;color:#38bdf8;font-family:'JetBrains Mono',monospace;">${u.role_name || u.role}</div>
+        </div>
+      </div>
+      <span class="tz-status-dot ${statusClass}" style="width:10px;height:10px;"></span>
+    </div>
+
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span style="color:#94a3b8;font-size:11px;">Local Current Time</span>
+        <span style="color:#38bdf8;font-weight:700;font-family:'JetBrains Mono',monospace;font-size:14px;">${timeString}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#cbd5e1;">
+        <span>Timezone:</span>
+        <span style="font-family:'JetBrains Mono',monospace;">${u.timezone}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#cbd5e1;margin-top:2px;">
+        <span>Relative to You:</span>
+        <span style="color:#10b981;font-weight:600;">${diffText}</span>
+      </div>
+    </div>
+
+    <div style="font-size:11px;color:#94a3b8;margin-bottom:10px;line-height:1.5;">
+      <div>📍 Location: <strong style="color:#f1f5f9;">${u.city ? u.city : u.country}</strong></div>
+      <div>⏰ Scheduled Shift: <strong style="color:#f1f5f9;">${u.work_start || 9}:00 - ${u.work_end || 18}:00 Local</strong></div>
+      <div>🟢 Shift Status: <strong style="color:${statusClass === 'active' ? '#34d399' : '#f59e0b'};">${statusLabel}</strong></div>
+    </div>
+
+    <div style="background:rgba(2,132,199,0.1);border:1px solid rgba(56,189,248,0.25);border-radius:6px;padding:8px 10px;font-size:11px;color:#7dd3fc;">
+      <strong>🤝 Golden Overlap Window:</strong><br>
+      ${u.timezone.includes('Kolkata') ? '19:30 - 22:30 IST ⇄ 09:00 - 12:00 CST (Best sync window)' : '09:00 - 12:00 CST ⇄ 19:30 - 22:30 IST (Best sync window)'}
+    </div>
+
+    <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);font-size:10px;color:#64748b;text-align:center;">
+      💡 Click 'Golden Overlap' in sidebar for 24h timeline matrix
+    </div>
+  `;
+
+  previewCard.style.display = 'block';
+  previewCard.classList.add('visible');
+  positionHoverPreview(e);
+}
+
+function positionHoverPreview(e) {
+  const card = document.getElementById('hover-preview-card');
+  if (!card || !card.classList.contains('visible')) return;
+
+  const cardWidth = 350;
+  const cardHeight = card.offsetHeight || 280;
+  const padding = 16;
+  const mouseOffset = 18;
+
+  let left = e.clientX + mouseOffset;
+  let top = e.clientY + mouseOffset;
+
+  if (left + cardWidth > window.innerWidth - padding) {
+    left = e.clientX - cardWidth - mouseOffset;
+  }
+  if (left < padding) left = padding;
+
+  if (top + cardHeight > window.innerHeight - padding) {
+    top = e.clientY - cardHeight - mouseOffset;
+  }
+  if (top < padding) top = padding;
+
+  card.style.left = `${left}px`;
+  card.style.top = `${top}px`;
+}
+
+function hideHoverPreview() {
+  const card = document.getElementById('hover-preview-card');
+  if (card) {
+    card.classList.remove('visible');
+    card.style.display = 'none';
+  }
+}
+
+function initHoverPreviewCard() {
+  const previewCard = document.getElementById('hover-preview-card');
+  if (!previewCard) return;
+
+  let currentTarget = null;
+
+  document.addEventListener('mouseover', (e) => {
+    // 1. Check for ticket card
+    const ticketCard = e.target.closest('.ticket-card') || e.target.closest('[data-ticket-id]');
+    if (ticketCard) {
+      const ticketId = ticketCard.getAttribute('data-ticket-id');
+      if (ticketId) {
+        currentTarget = ticketCard;
+        showTicketHoverPreview(ticketId, e);
+        return;
+      }
+    }
+
+    // 2. Check for timezone clock card
+    const tzCard = e.target.closest('.timezone-clock-card') || e.target.closest('[data-user-id]');
+    if (tzCard) {
+      const userId = tzCard.getAttribute('data-user-id');
+      if (userId) {
+        currentTarget = tzCard;
+        showTimezoneHoverPreview(userId, e);
+        return;
+      }
+    }
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (currentTarget) {
+      if (!currentTarget.contains(e.target)) {
+        currentTarget = null;
+        hideHoverPreview();
+      } else {
+        positionHoverPreview(e);
+      }
+    }
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    if (currentTarget && !currentTarget.contains(e.relatedTarget)) {
+      currentTarget = null;
+      hideHoverPreview();
+    }
+  });
 }
 
 // Global exposure for in-HTML onclicks
