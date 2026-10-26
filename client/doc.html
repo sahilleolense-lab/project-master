@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Architecture & Application Workflow // ScaleX.io Project Master</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230284c7'/><text y='68' x='20' font-size='60' font-weight='800' fill='white'>M</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #050811;
+      --bg-sidebar: #090e1a;
+      --bg-card: #0d1527;
+      --bg-card-hover: #131d35;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(56, 189, 248, 0.35);
+      --brand-primary: #0284c7;
+      --brand-glow: #38bdf8;
+      --accent-cyan: #00d2ff;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #ef4444;
+      --accent-purple: #a855f7;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-subtle: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      line-height: 1.6;
+      font-size: 15px;
+      overflow-x: hidden;
+    }
+
+    /* Top Global Header */
+    .doc-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: 64px;
+      background: rgba(9, 14, 26, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+    }
+
+    .doc-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .scalex-logo-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: #0b1329;
+      border: 1.5px solid rgba(56, 189, 248, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px rgba(2, 132, 199, 0.35);
+    }
+
+    .brand-titles {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-main {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #38bdf8;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .btn-return-app {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+      transition: all 0.2s ease;
+    }
+
+    .btn-return-app:hover {
+      background: linear-gradient(135deg, #0369a1, #1d4ed8);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.45);
+    }
+
+    /* Main Container Layout: Sidebar + Content */
+    .doc-container {
+      display: flex;
+      min-height: calc(100vh - 64px);
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    /* Fixed Left Table of Contents */
+    .doc-sidebar {
+      width: 300px;
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      padding: 24px 18px;
+      position: sticky;
+      top: 64px;
+      height: calc(100vh - 64px);
+      overflow-y: auto;
+    }
+
+    .toc-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-subtle);
+      margin-bottom: 14px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .toc-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .toc-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 7px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .toc-link:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: #ffffff;
+      transform: translateX(2px);
+    }
+
+    .toc-link.active {
+      background: rgba(2, 132, 199, 0.15);
+      color: var(--brand-glow);
+      font-weight: 700;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .toc-badge {
+      margin-left: auto;
+      font-size: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-subtle);
+    }
+
+    /* Content Area */
+    .doc-content {
+      flex: 1;
+      min-width: 0;
+      padding: 48px 56px 96px 56px;
+      max-width: 1080px;
+    }
+
+    /* Headings & Badges */
+    .doc-section {
+      margin-bottom: 64px;
+      scroll-margin-top: 84px;
+    }
+
+    .section-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .badge-blue { background: rgba(2, 132, 199, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+    .badge-emerald { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-purple { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
+    .badge-amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+
+    h1.doc-hero-title {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .doc-hero-subtitle {
+      font-size: 17px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 32px;
+    }
+
+    h2 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h3 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin: 24px 0 12px 0;
+    }
+
+    p {
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      line-height: 1.7;
+    }
+
+    strong {
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    /* Cards & Grids */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      margin: 20px 0;
+    }
+
+    .info-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 22px;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .info-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-glow);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 0 15px rgba(2, 132, 199, 0.15);
+    }
+
+    .card-icon {
+      font-size: 24px;
+      margin-bottom: 12px;
+      display: inline-block;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Interactive Workflow Diagram Flow */
+    .flow-pipeline {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin: 24px 0;
+    }
+
+    .flow-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 18px 22px;
+      position: relative;
+    }
+
+    .flow-step-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(2, 132, 199, 0.2);
+      border: 1.5px solid var(--brand-glow);
+      color: #38bdf8;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .flow-step-body {
+      flex: 1;
+    }
+
+    .flow-step-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .flow-step-text {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Tables */
+    .table-wrapper {
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      margin: 20px 0;
+      background: var(--bg-card);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.03);
+      padding: 14px 18px;
+      font-weight: 700;
+      color: #cbd5e1;
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td {
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+      color: #f1f5f9;
+    }
+
+    /* Monospace & Code */
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #38bdf8;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    pre {
+      background: #03060c;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 18px;
+      overflow-x: auto;
+      margin: 16px 0;
+    }
+
+    pre code {
+      background: transparent;
+      padding: 0;
+      border: none;
+      color: #e2e8f0;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* Golden Overlap Highlight Box */
+    .overlap-box {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.15) 0%, rgba(16, 185, 129, 0.15) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 24px 0;
+    }
+
+    .overlap-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .doc-sidebar {
+        display: none;
+      }
+      .doc-content {
+        padding: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Global Header -->
+  <header class="doc-topbar">
+    <a href="index.html" class="doc-brand" title="ScaleX Labs · Project Master Documentation">
+      <div class="scalex-logo-box">
+        <svg width="24" height="24" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="doc-grad-1" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#00d2ff"/>
+              <stop offset="100%" stop-color="#155eef"/>
+            </linearGradient>
+          </defs>
+          <path d="M24 24 L44 50 L24 76 H38 L50 60 L62 76 H76 L56 50 L76 24 H62 L50 40 L38 24 Z" fill="url(#doc-grad-1)"/>
+          <path d="M42 50 L58 50 L50 40 Z" fill="#38bdf8" opacity="0.85"/>
+        </svg>
+      </div>
+      <div class="brand-titles">
+        <div class="brand-main">
+          <span>Scale</span><span style="color:#38bdf8;">X</span><span>.io</span>
+          <span style="font-size:9px;background:rgba(56,189,248,0.2);color:#38bdf8;padding:1px 5px;border-radius:3px;margin-left:4px;">LABS</span>
+        </div>
+        <div class="brand-sub">Project Master v2.4 // System Architecture</div>
+      </div>
+    </a>
+
+    <div class="topbar-actions">
+      <span style="font-size:12px;color:var(--text-subtle);font-family:'JetBrains Mono',monospace;">CHICAGO 🇺🇸 ⇄ MUMBAI 🇮🇳</span>
+      <a href="index.html" class="btn-return-app">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        <span>Open Project Master App</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Document Shell -->
+  <div class="doc-container">
+
+    <!-- Fixed Table of Contents Sidebar -->
+    <aside class="doc-sidebar">
+      <div class="toc-title">DOCUMENTATION SECTIONS</div>
+      <ul class="toc-list">
+        <li><a href="#executive-summary" class="toc-link active"><span>1. Executive Summary & LOI</span> <span class="toc-badge">LOI §1</span></a></li>
+        <li><a href="#system-architecture" class="toc-link"><span>2. Architecture & Topology</span> <span class="toc-badge">Full Stack</span></a></li>
+        <li><a href="#prototype-streams" class="toc-link"><span>3. ScaleX Prototypes</span> <span class="toc-badge">LOI §4</span></a></li>
+        <li><a href="#application-workflow" class="toc-link"><span>4. Kanban & Lifecycle</span> <span class="toc-badge">6 Stages</span></a></li>
+        <li><a href="#daily-deliverables" class="toc-link"><span>5. Daily Standup Protocol</span> <span class="toc-badge">LOI §5</span></a></li>
+        <li><a href="#cross-timezone" class="toc-link"><span>6. Cross-Timezone Overlap</span> <span class="toc-badge">CST ⇄ IST</span></a></li>
+        <li><a href="#database-engine" class="toc-link"><span>7. Dual-Engine Database</span> <span class="toc-badge">Postgres 16</span></a></li>
+        <li><a href="#role-governance" class="toc-link"><span>8. Dynamic RBAC Matrix</span> <span class="toc-badge">Security</span></a></li>
+        <li><a href="#collaboration-tools" class="toc-link"><span>9. IM Chat & Email Sandbox</span> <span class="toc-badge">Real-Time</span></a></li>
+        <li><a href="#interview-cheat-sheet" class="toc-link"><span>10. Interview Quick Reference</span> <span class="toc-badge">Cheat Sheet</span></a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Documentation Content -->
+    <main class="doc-content">
+
+      <!-- SECTION 1: EXECUTIVE SUMMARY -->
+      <section id="executive-summary" class="doc-section">
+        <div class="section-badge badge-blue">ScaleX Labs · Technical Collaboration</div>
+        <h1 class="doc-hero-title">Project Master (ScaleX.io)</h1>
+        <p class="doc-hero-subtitle">
+          Real-time engineering operations matrix and delivery acceleration platform built specifically to support <strong>Dr. Alfred Latigo</strong> and ScaleX Labs in transforming proprietary methodologies and civic/industrial requirements into production software.
+        </p>
+
+        <div class="card-grid">
+          <div class="info-card">
+            <div class="card-icon">🎯</div>
+            <div class="card-title">Core Mission</div>
+            <div class="card-desc">Provide Dr. Alfred Latigo with continuous, transparent operational visibility into the development, velocity, and milestone deliverables across all ScaleX prototype streams.</div>
+          </div>
+          <div class="info-card">
+            <div class="card-icon">👥</div>
+            <div class="card-title">Two-Person Technical Team</div>
+            <div class="card-desc"><strong>Omkar Tillu ("Omi")</strong> (Lead Developer & Architect, Mumbai IST) and <strong>Sahil</strong> (Full-Stack Developer & QA Lead, Chicago CST) operating in a 24-hour relay.</div>
+          </div>
+          <div class="info-card">
+            <div class="card-icon">⚡</div>
+            <div class="card-title">Production Quality</div>
+            <div class="card-desc">Dual-engine database architecture (PostgreSQL 16 + Embedded Relational Store), WebSocket real-time broadcast, dynamic RBAC, and automated email simulation.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: SYSTEM ARCHITECTURE -->
+      <section id="system-architecture" class="doc-section">
+        <div class="section-badge badge-emerald">Technical Topology</div>
+        <h2>2. System Architecture & High-Level Topology</h2>
+        <p>
+          Project Master is architected as an event-driven, multiplayer engineering operating system designed for resilience, zero cold-starts, and transatlantic synchronization:
+        </p>
+
+        <pre><code>+---------------------------------------------------------------------------------------+
+|                                  CLIENT LAYER (SPA)                                   |
+|   Modern Left-Sidebar Navigation  ·  Interactive 6-Stage Kanban  ·  Live Clocks Strip  |
+|   High-Definition Floating Hover Card  ·  Real-Time IM Chat  ·  Live Email Sandbox    |
++-------------------------------------------+-------------------------------------------+
+                                            | HTTP REST & WebSocket (ws://)
++-------------------------------------------v-------------------------------------------+
+|                           EXPRESS 5.x & WEBSOCKET ENGINE                              |
+|   Auth Router   ·   Tickets Router   ·   Workloads Matrix   ·   Daily Standup Hub (LOI §5)|
+|   Multiplexer Broadcast: TICKET_MOVED, DAILY_UPDATE_SUBMITTED, CHAT_MESSAGE, NOTIF    |
++-------------------------------------------+-------------------------------------------+
+                                            |
+                         +------------------+------------------+
+                         | Dual-Engine Persistence Gateway    |
+                         +------------------+------------------+
+                                            |
+                  +-------------------------+-------------------------+
+                  |                                                   |
+      [Primary Native Store]                              [Embedded Relational Store]
+      PostgreSQL 16 Database                              JSON Engine (data/db.json)
+      · Foreign Keys & Constraints                        · Zero external dependencies
+      · Dynamic RBAC Governance Matrix                    · Instant local fallback
+      · Audit Logs & Timezone Offsets                     · In-Memory Fast Cache
+</code></pre>
+      </section>
+
+      <!-- SECTION 3: PROTOTYPE WORKSTREAMS -->
+      <section id="prototype-streams" class="doc-section">
+        <div class="section-badge badge-purple">LOI Section 4 Deliverables</div>
+        <h2>3. ScaleX Prototypes & Core Workstreams</h2>
+        <p>
+          In accordance with Section 4 of the Expression of Intent, Project Master directly organizes tickets, milestones, and workloads under the 5 critical ScaleX workstreams:
+        </p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Prototype Stream</th>
+                <th>Focus Area</th>
+                <th>Engineering Deliverable</th>
+                <th>Active Lead</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>🪨 Crusher Mgmt</strong></td>
+                <td>Industrial Telemetry</td>
+                <td>High-throughput IoT sensor ingestion (vibration, temperature, cone load) with anomaly alerts.</td>
+                <td><span style="color:#c084fc;">Omkar Tillu (Omi)</span></td>
+              </tr>
+              <tr>
+                <td><strong>⛽ Bulk Fuel Mgmt</strong></td>
+                <td>Logistics & Audit</td>
+                <td>Ultrasonic tank depth measurement, dispensing reconciliation, and anti-shrinkage ledger.</td>
+                <td><span style="color:#38bdf8;">Sahil</span></td>
+              </tr>
+              <tr>
+                <td><strong>🏛️ Property & Tax</strong></td>
+                <td>Civic Infrastructure</td>
+                <td>Cadastral spatial ledger, GIS boundary mapping, and algorithmic property valuation.</td>
+                <td><span style="color:#c084fc;">Omkar Tillu (Omi)</span></td>
+              </tr>
+              <tr>
+                <td><strong>📐 Archmaster CAD</strong></td>
+                <td>Architectural Systems</td>
+                <td>Multi-layer DWG/DXF vector diffing, automated blueprint vault, and compliance validation.</td>
+                <td><span style="color:#38bdf8;">Sahil</span></td>
+              </tr>
+              <tr>
+                <td><strong>⚡ ScaleX Core</strong></td>
+                <td>Platform Engineering</td>
+                <td>Dynamic RBAC permissions, WebSocket multiplexer, and cross-timezone sync between Chicago and Mumbai.</td>
+                <td><span style="color:#34d399;">Dr. Alfred Latigo</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 4: APPLICATION WORKFLOW -->
+      <section id="application-workflow" class="doc-section">
+        <div class="section-badge badge-amber">Engineering Execution</div>
+        <h2>4. End-to-End Application Workflow & Lifecycle</h2>
+        <p>
+          Every engineering ticket transitions through a strict 6-stage lifecycle to guarantee zero regressions and complete accountability:
+        </p>
+
+        <div class="flow-pipeline">
+          <div class="flow-step">
+            <div class="flow-step-num">1</div>
+            <div class="flow-step-body">
+              <div class="flow-step-title">Backlog & Requirements Intake (LOI §4)</div>
+              <div class="flow-step-text">Dr. Alfred Latigo or the development leads submit feature requirements, bug fixes, or architecture spikes. Tickets are categorized by prototype workstream, estimated hours, priority (Critical, High, Medium, Low), and subtask checklist.</div>
+            </div>
+          </div>
+
+          <div class="flow-step">
+            <div class="flow-step-num">2</div>
+            <div class="flow-step-body">
+              <div class="flow-step-title">Sprint Allocation & Capacity Planning</div>
+              <div class="flow-step-text">Tickets move to <code>To Do</code>. The <strong>Capacity & Workload Matrix</strong> evaluates sprint hours vs. engineer capacity (40h sprint limit) to prevent team burnout and identify potential delivery bottlenecks early.</div>
+            </div>
+          </div>
+
+          <div class="flow-step">
+            <div class="flow-step-num">3</div>
+            <div class="flow-step-body">
+              <div class="flow-step-title">Active Implementation & Burn Tracking</div>
+              <div class="flow-step-text">Tickets transition to <code>In Progress</code>. Developers log hours directly into the ticket editor. Hovering over cards instantly displays the remaining hours, burn percentage, and completed subtask checklist.</div>
+            </div>
+          </div>
+
+          <div class="flow-step">
+            <div class="flow-step-num">4</div>
+            <div class="flow-step-body">
+              <div class="flow-step-title">Peer Code Review & Transatlantic Hand-Off</div>
+              <div class="flow-step-text">Tickets advance to <code>Code Review</code>. Work completed by Omkar in Mumbai during IST hours is handed off to Sahil in Chicago during the Golden Overlap window for thorough peer review and architecture inspection.</div>
+            </div>
+          </div>
+
+          <div class="flow-step">
+            <div class="flow-step-num">5</div>
+            <div class="flow-step-body">
+              <div class="flow-step-title">QA Verification & Automated Testing</div>
+              <div class="flow-step-text">Tickets move to <code>Testing / QA</code>. Sahil leads functional verification, unit tests, and edge-case validation against PostgreSQL and WebSocket sync schemas.</div>
+            </div>
+          </div>
+
+          <div class="flow-step">
+            <div class="flow-step-num">6</div>
+            <div class="flow-step-body">
+              <div class="flow-step-title">Done & Daily Standup Broadcast (LOI §5)</div>
+              <div class="flow-step-text">Ticket marked <code>Done</code>. Velocity variance is logged, sprint hours are credited, and the completion is automatically bundled into the daily engineering report for Dr. Alfred Latigo.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: DAILY DELIVERABLES -->
+      <section id="daily-deliverables" class="doc-section">
+        <div class="section-badge badge-emerald">LOI Section 5 Compliance</div>
+        <h2>5. Daily Engineering Deliverables Protocol</h2>
+        <p>
+          Section 5 of the Expression of Intent establishes a structured daily update mechanism:
+        </p>
+        <div class="card-grid">
+          <div class="info-card">
+            <div class="card-title">1. Completed Today</div>
+            <div class="card-desc">Detailed breakdown of PRs merged, tickets transitioned to QA, and prototype algorithms completed during the shift.</div>
+          </div>
+          <div class="info-card">
+            <div class="card-title">2. Tomorrow's Focus</div>
+            <div class="card-desc">Next high-priority backlog tickets, prototype test fixtures, and architectural goals planned for the upcoming day.</div>
+          </div>
+          <div class="info-card">
+            <div class="card-title">3. Blockers & Risks</div>
+            <div class="card-desc">Immediate surfacing of hardware sensor dependencies, external API limits, or schema mismatches before they delay milestones.</div>
+          </div>
+        </div>
+        <p>
+          Submitting a standup via the emerald <strong>"Daily Standup"</strong> sidebar button broadcasts a real-time WebSocket event (<code>DAILY_UPDATE_SUBMITTED</code>), renders the update in the <strong>Daily Progress Feed</strong>, and triggers an automated notification email to Dr. Alfred Latigo.
+        </p>
+      </section>
+
+      <!-- SECTION 6: CROSS-TIMEZONE COLLABORATION -->
+      <section id="cross-timezone" class="doc-section">
+        <div class="section-badge badge-blue">Global Team Synergy</div>
+        <h2>6. Cross-Timezone Collaboration & The Golden Overlap</h2>
+        
+        <div class="overlap-box">
+          <div class="overlap-title">
+            <span>🤝 The Golden Overlap Window: 3 Hours of Direct Synchronization</span>
+          </div>
+          <p style="color:#e2e8f0;margin-bottom:12px;">
+            Because Sahil and Dr. Latigo are located in <strong>Chicago, USA (CST 🇺🇸)</strong> while Omkar is located in <strong>Mumbai, India (IST 🇮🇳)</strong>, there is a natural 10.5 or 11.5-hour time difference. Project Master bridges this gap through the <strong>Golden Overlap Matrix</strong>:
+          </p>
+          <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-family:'JetBrains Mono',monospace;font-size:14px;background:rgba(0,0,0,0.3);padding:14px;border-radius:8px;">
+            <div>🇺🇸 Chicago: <strong style="color:#38bdf8;">09:00 AM – 12:00 PM CST</strong></div>
+            <div style="color:#94a3b8;">⟷</div>
+            <div>🇮🇳 Mumbai: <strong style="color:#34d399;">07:30 PM – 10:30 PM IST</strong></div>
+          </div>
+        </div>
+
+        <h3>Asynchronous 18-Hour Continuous Coverage</h3>
+        <p>
+          Rather than being an impediment, the transatlantic time difference gives ScaleX Labs a major operational advantage:
+        </p>
+        <ul style="padding-left:20px;color:var(--text-muted);line-height:1.8;">
+          <li><strong>Mumbai Daytime (IST)</strong>: Omkar builds core backend microservices, database schemas, and telemetry parsers.</li>
+          <li><strong>The Golden Overlap (09:00 CST / 19:30 IST)</strong>: Omkar and Sahil sync via Instant Messaging Chat, review PRs, and conduct architectural alignment with Dr. Latigo.</li>
+          <li><strong>Chicago Daytime (CST)</strong>: Sahil executes frontend UI integrations, QA verification tests, and customer-facing workflows while Omkar rests.</li>
+          <li><strong>Result</strong>: The ScaleX codebase moves forward continuously for <strong>18 hours every day</strong>.</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 7: DUAL-ENGINE DATABASE -->
+      <section id="database-engine" class="doc-section">
+        <div class="section-badge badge-purple">Persistence Layer</div>
+        <h2>7. Dual-Engine Database Architecture (PostgreSQL 16)</h2>
+        <p>
+          Project Master features a zero-configuration, dual-engine persistence layer that ensures uninterrupted operation across any hosting environment:
+        </p>
+        <div class="card-grid">
+          <div class="info-card">
+            <div class="card-title">Engine A: Native PostgreSQL 16</div>
+            <div class="card-desc">High-concurrency connection pool (<code>pg.Pool</code>) with parameterized queries, relational constraints, foreign keys, and audit logging. Automatically connects when <code>DATABASE_URL</code> is provided.</div>
+          </div>
+          <div class="info-card">
+            <div class="card-title">Engine B: Embedded Relational Store</div>
+            <div class="card-desc">When PostgreSQL is unreachable, the server falls back seamlessly to <code>data/db.json</code> with exact query parity. Zero crashes, zero database configuration needed for local reviews.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 8: ROLE GOVERNANCE -->
+      <section id="role-governance" class="doc-section">
+        <div class="section-badge badge-emerald">Access Control</div>
+        <h2>8. Dynamic Role Governance (RBAC Matrix)</h2>
+        <p>
+          Permissions are governed dynamically without requiring code redeployments:
+        </p>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>User / Persona</th>
+                <th>Role</th>
+                <th>Location</th>
+                <th>Permissions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Dr. Alfred Latigo</strong></td>
+                <td>Founder & Super Admin (Owner)</td>
+                <td>🇺🇸 Chicago, IL (CST)</td>
+                <td>All Permissions: Create/Delete Roles, Reassign Prototypes, Approve Standups, Delete Tickets.</td>
+              </tr>
+              <tr>
+                <td><strong>Omkar Tillu ("Omi")</strong></td>
+                <td>Lead Developer & Core Architect</td>
+                <td>🇮🇳 Mumbai, MH (IST)</td>
+                <td>Architecture Permissions: Create Tickets, Move Stages, Log Hours, Post Standups, Send Messages.</td>
+              </tr>
+              <tr>
+                <td><strong>Sahil</strong></td>
+                <td>Full-Stack Developer & QA Lead</td>
+                <td>🇺🇸 Chicago, IL (CST)</td>
+                <td>Full-Stack Permissions: Create Tickets, Edit Subtasks, Move Stages, QA Sign-Off, Post Standups.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 9: COLLABORATION TOOLS -->
+      <section id="collaboration-tools" class="doc-section">
+        <div class="section-badge badge-blue">Real-Time Team Suite</div>
+        <h2>9. Team IM Chat & Live Email Sandbox</h2>
+        <div class="card-grid">
+          <div class="info-card">
+            <div class="card-title">💬 Instant Messaging Drawer</div>
+            <div class="card-desc">WebSocket-backed real-time team chat supporting public channels (<code>#engineering</code>, <code>#prototypes</code>, <code>#general</code>) and 1-on-1 direct messaging between Alfred, Omi, and Sahil.</div>
+          </div>
+          <div class="info-card">
+            <div class="card-title">📬 Live Email Sandbox</div>
+            <div class="card-desc">Built-in HTML email simulation environment. When tickets are assigned or daily standups are posted, responsive notification emails are generated and can be inspected live in the modal.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 10: INTERVIEW QUICK REFERENCE -->
+      <section id="interview-cheat-sheet" class="doc-section">
+        <div class="section-badge badge-amber">Preparation Guide</div>
+        <h2>10. Interview & Presentation Quick Reference</h2>
+        
+        <p>
+          Use this cheat sheet to confidently walk Dr. Alfred Latigo and evaluating team members through the software:
+        </p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Question / Topic</th>
+                <th>Recommended Answer & Architecture Rationale</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>What is Project Master?</strong></td>
+                <td>It is ScaleX Labs' proprietary real-time engineering operating system designed to track progress across the 5 core industrial prototypes and manage our transatlantic development team.</td>
+              </tr>
+              <tr>
+                <td><strong>How do we handle the time difference?</strong></td>
+                <td>We use the <strong>Golden Overlap Window</strong> (09:00–12:00 CST ⇄ 19:30–22:30 IST) for live collaborative standups and PR reviews, while leveraging asynchronous coverage for 18 hours of continuous progress daily.</td>
+              </tr>
+              <tr>
+                <td><strong>How are daily deliverables reported?</strong></td>
+                <td>Through the <strong>Daily Progress Feed</strong> complying directly with LOI Section 5. Engineers submit completed work, upcoming tasks, blockers, and logged hours with 1-click real-time notifications.</td>
+              </tr>
+              <tr>
+                <td><strong>What happens if the PostgreSQL server goes down?</strong></td>
+                <td>The Dual-Engine architecture automatically falls back to the embedded relational store with zero downtime and instant query recovery.</td>
+              </tr>
+              <tr>
+                <td><strong>What are the keyboard shortcuts?</strong></td>
+                <td>Press <code>C</code> anywhere to trigger New Ticket creation; use <code>Esc</code> to dismiss any modal; hover cursor over any card to view detailed velocity and subtask progress.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="text-align:center;margin-top:40px;">
+          <a href="index.html" class="btn-return-app" style="padding:12px 24px;font-size:15px;">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+            <span>Launch Live Application</span>
+          </a>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+</body>
+</html>
