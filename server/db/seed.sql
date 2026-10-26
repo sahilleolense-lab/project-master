@@ -15,7 +15,7 @@ INSERT INTO users (id, username, password, name, email, avatar, role_id, title, 
 VALUES
 ('user_alfred', 'alfred', 'ScaleX2026!', 'Dr. Alfred Latigo', 'alfred@scalex.io', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80', 'role_owner', 'Founder & Super Admin', 'online', 'United States', 'US', '🇺🇸', 'America/Chicago', 'Chicago, IL (CST)', 9, 18),
 ('user_omi', 'omkar', 'ScaleX2026!', 'Omkar Tillu (Omi)', 'omi@scalex.io', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80', 'role_developer', 'Lead Developer & Core Architect', 'online', 'India', 'IN', '🇮🇳', 'Asia/Kolkata', 'Mumbai (IST)', 9, 18),
-('user_me', 'sahil', 'ScaleX2026!', 'Sahil Kargutkar', 'sahil@scalex.io', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=256&q=80', 'role_developer', 'Full-Stack Developer & QA Lead', 'online', 'United States', 'US', '🇺🇸', 'America/Chicago', 'Chicago, IL (CST)', 9, 18)
+('user_me', 'sahil', 'ScaleX2026!', 'Sahil', 'sahil@scalex.io', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=256&q=80', 'role_developer', 'Full-Stack Developer & QA Lead', 'online', 'United States', 'US', '🇺🇸', 'America/Chicago', 'Chicago, IL (CST)', 9, 18)
 ON CONFLICT (id) DO NOTHING;
 
 -- Tickets: High-impact engineering tickets across ScaleX Labs Prototypes
@@ -68,7 +68,7 @@ ON CONFLICT (id) DO NOTHING;
 -- Seed Email Logs (Live Email Sandbox)
 INSERT INTO email_logs (id, recipient_email, recipient_name, subject, html_content, trigger_event, sent_at)
 VALUES
-('email-1', 'sahil@scalex.io', 'Sahil Kargutkar', '[ScaleX Project Master] You were assigned to MAS-102', '<h2>ScaleX Project Master</h2><p>Hi <b>Sahil</b>,</p><p>Dr. Alfred Latigo has assigned you to ticket <b>MAS-102: Crusher Maintenance & Downtime Diagnostic Engine</b>.</p><p><b>Project:</b> Crusher Management System<br><b>Priority:</b> HIGH<br><b>Estimated Hours:</b> 12.0h<br><b>Target Due Date:</b> 2026-10-28</p><p><a href="#ticket/MAS-102" style="background:#0284c7;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;">View Ticket in Real-Time</a></p>', 'assignment', NOW() - INTERVAL '1 hour'),
+('email-1', 'sahil@scalex.io', 'Sahil', '[ScaleX Project Master] You were assigned to MAS-102', '<h2>ScaleX Project Master</h2><p>Hi <b>Sahil</b>,</p><p>Dr. Alfred Latigo has assigned you to ticket <b>MAS-102: Crusher Maintenance & Downtime Diagnostic Engine</b>.</p><p><b>Project:</b> Crusher Management System<br><b>Priority:</b> HIGH<br><b>Estimated Hours:</b> 12.0h<br><b>Target Due Date:</b> 2026-10-28</p><p><a href="#ticket/MAS-102" style="background:#0284c7;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;">View Ticket in Real-Time</a></p>', 'assignment', NOW() - INTERVAL '1 hour'),
 ('email-2', 'omi@scalex.io', 'Omkar Tillu (Omi)', '[ScaleX Project Master] You were assigned to MAS-101', '<h2>ScaleX Project Master</h2><p>Hi <b>Omi</b>,</p><p>Dr. Alfred Latigo has assigned you to critical ticket <b>MAS-101: Crusher Unit Telemetry Ingestion Pipeline</b>.</p><p><b>Project:</b> Crusher Management System<br><b>Priority:</b> CRITICAL<br><b>Estimated Hours:</b> 16.0h<br><b>Target Due Date:</b> 2026-10-30</p><p><a href="#ticket/MAS-101" style="background:#0284c7;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;">View Ticket in Real-Time</a></p>', 'assignment', NOW() - INTERVAL '2 hours')
 ON CONFLICT (id) DO NOTHING;
 

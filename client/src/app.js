@@ -43,7 +43,7 @@ const state = {
     },
     {
       id: 'user_me',
-      name: 'Sahil Kargutkar',
+      name: 'Sahil',
       username: 'sahil',
       password: 'ScaleX2026!',
       email: 'sahil@scalex.io',
@@ -238,13 +238,74 @@ function handleWebSocketEvent(data) {
   }
 }
 
+// Normalize team personas: Alfred & Sahil in USA CST, Omi in India IST, and Sahil named strictly 'Sahil'
+function normalizeScaleXUsers(users) {
+  if (!Array.isArray(users) || users.length === 0) return state.users;
+  return users.map(u => {
+    // Alfred: Chicago, IL (USA CST) 🇺🇸
+    if (u.id === 'user_alfred' || (u.name && u.name.toLowerCase().includes('alfred'))) {
+      return {
+        ...u,
+        name: 'Dr. Alfred Latigo',
+        username: u.username || 'alfred',
+        country: 'United States',
+        country_code: 'US',
+        flag: '🇺🇸',
+        timezone: 'America/Chicago',
+        city: 'Chicago, IL (CST)',
+        work_start: 9,
+        work_end: 18
+      };
+    }
+    // Omi: Mumbai (India IST) 🇮🇳
+    if (u.id === 'user_omi' || (u.name && (u.name.toLowerCase().includes('omi') || u.name.toLowerCase().includes('omkar')))) {
+      return {
+        ...u,
+        name: 'Omkar Tillu (Omi)',
+        username: u.username || 'omkar',
+        country: 'India',
+        country_code: 'IN',
+        flag: '🇮🇳',
+        timezone: 'Asia/Kolkata',
+        city: 'Mumbai (IST)',
+        work_start: 9,
+        work_end: 18
+      };
+    }
+    // Sahil: Chicago, IL (USA CST) 🇺🇸 - Name strictly 'Sahil' (remove '(Me)' or 'Kargutkar')
+    if (u.id === 'user_me' || (u.name && (u.name.toLowerCase().includes('sahil') || u.name.toLowerCase().includes('me')))) {
+      return {
+        ...u,
+        name: 'Sahil',
+        username: u.username || 'sahil',
+        country: 'United States',
+        country_code: 'US',
+        flag: '🇺🇸',
+        timezone: 'America/Chicago',
+        city: 'Chicago, IL (CST)',
+        work_start: 9,
+        work_end: 18
+      };
+    }
+    return u;
+  });
+}
+
 // ==============================================================================
 // 2. DATA FETCHING API HELPERS
 // ==============================================================================
 async function fetchUsers() {
-  const res = await fetch('/api/users');
-  const data = await res.json();
-  if (data.success) state.users = data.users;
+  try {
+    const res = await fetch('/api/users');
+    const data = await res.json();
+    if (data.success && Array.isArray(data.users)) {
+      state.users = normalizeScaleXUsers(data.users);
+    } else {
+      state.users = normalizeScaleXUsers(state.users);
+    }
+  } catch (e) {
+    state.users = normalizeScaleXUsers(state.users);
+  }
 }
 
 async function fetchRoles() {
@@ -1523,6 +1584,7 @@ function setupOperationsHub() {
 }
 
 function checkAuthSession() {
+  state.users = normalizeScaleXUsers(state.users);
   const savedUserJson = localStorage.getItem('scalex_auth_user');
   if (savedUserJson) {
     try {
@@ -1530,6 +1592,7 @@ function checkAuthSession() {
       const matched = state.users.find(u => u.id === user.id || u.username === user.username || u.email === user.email);
       if (matched) {
         state.currentUserId = matched.id;
+        localStorage.setItem('scalex_auth_user', JSON.stringify(matched));
         hideLoginModal();
         return;
       }
@@ -1816,8 +1879,10 @@ function renderTimezoneStrip() {
   const container = document.getElementById('timezone-clocks-container');
   if (!container) return;
 
+  state.users = normalizeScaleXUsers(state.users);
+
   const curUser = getCurrentUser();
-  const curTz = curUser.timezone || 'UTC';
+  const curTz = curUser.timezone || 'America/Chicago';
 
   container.innerHTML = '';
 
