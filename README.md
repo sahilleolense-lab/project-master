@@ -90,6 +90,16 @@ Alfred can dynamically create new organizational roles (e.g. *QA Specialist*, *P
 - Automated HTML transactional email dispatch on ticket assignments, status transitions, and mentions.
 - **Live Email Sandbox Studio**: An in-app inspector drawer showing the actual rendered HTML emails sent for every event in real time.
 
+### 6. Global Multi-Timezone Collaboration & World Clocks Strip
+- **Live Ticking World Clocks**: Instant visibility into local time and core hours across countries:
+  - 🇬🇧 **Alfred**: London, United Kingdom (`Europe/London`, GMT/BST)
+  - 🇯🇵 **Omi**: Tokyo, Japan (`Asia/Tokyo`, JST UTC+9)
+  - 🇮🇳 **Me (Sahil)**: Mumbai / Bangalore, India (`Asia/Kolkata`, IST UTC+5:30)
+- **Status Indicators**: Real-time status indicators (🟢 Core Working Hours, 🟡 Flexible/Evening, 🌙 Deep Sleep / Off-Hours).
+- **Golden Overlap Window Matrix**: An interactive 24-hour visual calculator highlighting the best 3-4 hour window where all team members have overlapping waking hours for standups and PR reviews.
+- **Smart DM Timezone Banners**: Contextual banners in 1-on-1 chats warning if a teammate is currently sleeping or outside working hours.
+- **On-the-Fly Timezone Configuration**: Easily update country, city, and working hours with real-time WebSocket sync.
+
 ---
 
 ## 🚀 Quickstart Guide
