@@ -1,0 +1,50 @@
+# ==============================================================================
+# docker-compose.yml // ScaleX.io Project Master Stack
+# Starts both the Project Master Node/WS app and dedicated PostgreSQL 16
+# ==============================================================================
+version: '3.8'
+
+services:
+  # 1. Project Master Web & Real-Time App
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: scalex-project-master
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=postgres://scalex_admin:ScaleX2026Password!@postgres:5432/scalex_matrix
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # 2. Native PostgreSQL 16 Enterprise Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: scalex-postgres-db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=scalex_admin
+      - POSTGRES_PASSWORD=ScaleX2026Password!
+      - POSTGRES_DB=scalex_matrix
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./server/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./server/db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scalex_admin -d scalex_matrix"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+    driver: local
