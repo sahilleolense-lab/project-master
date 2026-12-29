@@ -1,6 +1,11 @@
 # ⚡ SCALEX.IO // PROJECT MASTER
 ### Real-Time Engineering Operations Matrix & Prototype Delivery Hub
 
+[![Node.js](https://img.shields.io/badge/Node.js-Express_5-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![WebSockets](https://img.shields.io/badge/WebSockets-Real--Time_Sync-6366F1)](./README.md)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](./docker-compose.yml)
+
 > **Official Internal Platform for ScaleX Labs** (`scalex.io`)  
 > Architected according to the **Letter of Intent (25 October 2026)** submitted by **Omkar Tillu** and **Sahil Kargutkar** to **Dr. Alfred Latigo**.  
 > Designed to outperform Jira with sub-10ms execution, real-time WebSocket state distribution, multi-timezone cross-continental sync (Chicago CST ⇄ Mumbai IST), and dedicated prototype workstream hubs.
@@ -20,7 +25,8 @@ PROJECT_MASTER.command
 
 ### Option 2: Run via Terminal Shell Script
 ```bash
-cd /Users/sahilkargutkar/Documents/project-master
+git clone https://github.com/sahilleolense-lab/project-master.git
+cd project-master
 ./start.sh
 ```
 *Automatically boots the server and opens `http://localhost:3000` in your default browser.*
@@ -150,25 +156,21 @@ Directly mapped to Section 4 & 5 of the Letter of Intent:
 
 ---
 
-## 📤 Pushing to Git (`scalex.io` / `Project Master`)
+## 📤 Publishing & Local Setup
 
-To push this repository to your GitHub account under `scalex.io` or your personal GitHub:
+To clone and run locally from GitHub:
 
 ```bash
-cd /Users/sahilkargutkar/Documents/project-master
+git clone https://github.com/sahilleolense-lab/project-master.git
+cd project-master
+npm install
+npm start
+```
 
-# 1. Add your remote GitHub repository URL (if not already set)
-git remote add origin https://github.com/<YOUR_GITHUB_OR_SCALEX_ORG>/project-master.git
+Or launch the full stack with PostgreSQL 16 via Docker Compose:
 
-# 2. Stage all files
-git add .
-
-# 3. Commit
-git commit -m "feat: complete ScaleX Labs Project Master with auth, official logo, and LOI alignment"
-
-# 4. Push to main branch
-git branch -M main
-git push -u origin main
+```bash
+docker compose up -d --build
 ```
 
 ---
